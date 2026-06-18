@@ -5,8 +5,8 @@ spring:
   datasource:
     driver-class-name: com.mysql.cj.jdbc.Driver
     url: jdbc:mysql://localhost:3306/campus_trade?useUnicode=true&characterEncoding=utf-8&serverTimezone=Asia/Shanghai&createDatabaseIfNotExist=true
-    username: root
-    password: lxy916
+    username: your_db_username
+    password: your_db_password
 
   servlet:
     multipart:
@@ -26,7 +26,7 @@ mybatis-plus:
       id-type: auto
 
 jwt:
-  secret: campus-trade-jwt-secret-key-2026-group19
+  secret: your_jwt_secret_key
   expiration: 86400000
 
 upload:

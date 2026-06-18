@@ -31,6 +31,9 @@ dist/
 # === Claude Code (local settings only) ===
 .claude/settings.local.json
 
+# === Secrets (real config, keep local) ===
+**/application.yml
+
 # === Environment / Secrets ===
 .env
 .env.local
