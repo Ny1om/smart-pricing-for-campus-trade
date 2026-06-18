@@ -1,0 +1,36 @@
+# === Node ===
+node_modules/
+npm-debug.log*
+
+# === Maven ===
+target/
+*.class
+*.jar
+*.war
+
+# === IDE ===
+.idea/
+*.iml
+.vscode/
+.settings/
+.project
+.classpath
+
+# === OS ===
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+
+# === Uploads (user-uploaded files) ===
+uploads/
+
+# === Build output ===
+dist/
+
+# === Claude Code (local settings only) ===
+.claude/settings.local.json
+
+# === Environment / Secrets ===
+.env
+.env.local

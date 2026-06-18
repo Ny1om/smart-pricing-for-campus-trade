@@ -1,0 +1,91 @@
+CREATE TABLE IF NOT EXISTS user (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    student_id VARCHAR(20) NOT NULL UNIQUE COMMENT '学号',
+    username VARCHAR(50) NOT NULL COMMENT '昵称',
+    password VARCHAR(255) NOT NULL COMMENT '密码',
+    phone VARCHAR(20) DEFAULT '' COMMENT '手机号',
+    avatar VARCHAR(255) DEFAULT '' COMMENT '头像路径',
+    role VARCHAR(20) DEFAULT 'USER' COMMENT '角色: USER/ADMIN',
+    credit_score INT DEFAULT 100 COMMENT '信用分',
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+) COMMENT '用户表';
+
+CREATE TABLE IF NOT EXISTS category (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    name VARCHAR(50) NOT NULL COMMENT '分类名称',
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+) COMMENT '商品分类表';
+
+INSERT IGNORE INTO category (id, name) VALUES
+(1, '书籍教材'), (2, '电子产品'), (3, '生活用品'), (4, '运动器材'), (5, '衣物鞋帽'), (6, '其他');
+
+CREATE TABLE IF NOT EXISTS goods (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    title VARCHAR(100) NOT NULL COMMENT '标题',
+    description TEXT COMMENT '描述',
+    price DECIMAL(10,2) NOT NULL COMMENT '价格',
+    original_price DECIMAL(10,2) DEFAULT NULL COMMENT '原价',
+    images JSON COMMENT '图片路径列表',
+    category_id BIGINT COMMENT '分类ID',
+    seller_id BIGINT NOT NULL COMMENT '卖家ID',
+    status VARCHAR(20) DEFAULT 'ON_SALE' COMMENT 'ON_SALE/SOLD/OFF_SHELF',
+    view_count INT DEFAULT 0 COMMENT '浏览次数',
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    FOREIGN KEY (category_id) REFERENCES category(id),
+    FOREIGN KEY (seller_id) REFERENCES user(id)
+) COMMENT '商品表';
+
+CREATE TABLE IF NOT EXISTS `order` (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    order_no VARCHAR(32) NOT NULL UNIQUE COMMENT '订单编号',
+    goods_id BIGINT NOT NULL COMMENT '商品ID',
+    buyer_id BIGINT NOT NULL COMMENT '买家ID',
+    seller_id BIGINT NOT NULL COMMENT '卖家ID',
+    status VARCHAR(20) DEFAULT 'PENDING' COMMENT 'PENDING/CONFIRMED/COMPLETED/CANCELLED',
+    remark VARCHAR(200) DEFAULT '' COMMENT '买家留言',
+    buyer_confirmed TINYINT(1) DEFAULT 0 COMMENT '买家是否确认交易',
+    seller_confirmed TINYINT(1) DEFAULT 0 COMMENT '卖家是否确认交易',
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    FOREIGN KEY (goods_id) REFERENCES goods(id),
+    FOREIGN KEY (buyer_id) REFERENCES user(id),
+    FOREIGN KEY (seller_id) REFERENCES user(id)
+) COMMENT '订单表';
+
+CREATE TABLE IF NOT EXISTS message (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    order_id BIGINT NOT NULL COMMENT '订单ID',
+    sender_id BIGINT NOT NULL COMMENT '发送者ID',
+    content VARCHAR(500) NOT NULL COMMENT '消息内容',
+    is_read TINYINT(1) DEFAULT 0 COMMENT '是否已读',
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (order_id) REFERENCES `order`(id),
+    FOREIGN KEY (sender_id) REFERENCES user(id)
+) COMMENT '聊天消息表';
+
+CREATE TABLE IF NOT EXISTS review (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    order_id BIGINT NOT NULL UNIQUE COMMENT '订单ID',
+    goods_id BIGINT NOT NULL COMMENT '商品ID',
+    reviewer_id BIGINT NOT NULL COMMENT '评价者ID',
+    target_user_id BIGINT NOT NULL COMMENT '被评价者ID',
+    rating INT NOT NULL COMMENT '评分1-5',
+    content VARCHAR(500) DEFAULT '' COMMENT '评价内容',
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (order_id) REFERENCES `order`(id),
+    FOREIGN KEY (goods_id) REFERENCES goods(id),
+    FOREIGN KEY (reviewer_id) REFERENCES user(id),
+    FOREIGN KEY (target_user_id) REFERENCES user(id)
+) COMMENT '评价表';
+
+CREATE TABLE IF NOT EXISTS favorite (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    user_id BIGINT NOT NULL COMMENT '用户ID',
+    goods_id BIGINT NOT NULL COMMENT '商品ID',
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE KEY uk_user_goods (user_id, goods_id),
+    FOREIGN KEY (user_id) REFERENCES user(id),
+    FOREIGN KEY (goods_id) REFERENCES goods(id)
+) COMMENT '收藏表';
