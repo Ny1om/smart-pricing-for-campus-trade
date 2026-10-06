@@ -37,3 +37,48 @@ dist/
 # === Environment / Secrets ===
 .env
 .env.local
+
+# =====================================================================
+# === 机器学习工程 (ml/) ===
+# =====================================================================
+# 原则：仓库只存「代码 + 配置 + 文档」，不存「环境 + 数据 + 模型产物」。
+# 后三者都可由 `python scripts/run_all.py` 一键复现
+# （见 ml/README.md 与 docs/实验报告）。
+
+# --- Python 虚拟环境（约 1.7 GB）---
+ml/.venv/
+ml/venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ipynb_checkpoints/
+
+# --- 数据集（behaviors.csv 单文件即 109 MB）---
+# 由 generators/ 下的三个生成器产出，可复现
+ml/data/raw/
+ml/data/interim/
+ml/data/processed/
+
+# --- 模型产物与实验结果（约 320 MB）---
+# 由 models/ 下的训练脚本产出；实验指标已汇总进 docs/实验报告
+ml/artifacts/
+
+# --- MLflow 本地实验记录与缓存 ---
+ml/mlruns/
+ml/.cache/
+ml/configs/*.local.yaml
+
+# --- 注意：以下内容**需要**入库，请勿忽略 ---
+#   ml/requirements.txt
+#   ml/generators/  ml/features/  ml/models/  ml/evaluation/
+#   ml/service/     ml/scripts/   ml/notebooks/figures/
+#   ml/artifacts/export/*.csv 中的样例（如需展示，可单独 -f 强制添加）
+
+# === 大文件兜底（防止误提交）===
+*.pkl
+*.pt
+*.npz
+*.parquet
+*.h5
+

@@ -27,6 +27,10 @@ public class WebConfig implements WebMvcConfigurer {
                         "/api/user/login",
                         "/api/user/register",
                         "/api/goods/search",
+                        // 相似商品推荐为公开接口（详情页未登录也能看）
+                        "/api/recommend/similar/**",
+                        // AI 服务状态查询
+                        "/api/ai/status",
                         "/uploads/**",
                         "/error"
                 );

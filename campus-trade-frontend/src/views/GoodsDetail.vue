@@ -81,6 +81,28 @@
           </div>
         </div>
 
+        <!-- ★ AI 定价诊断（campus-trade 3.0 新增）-->
+        <div v-if="pricing && pricing.p50" class="ai-price-box">
+          <div class="ai-price-header">
+            <span class="ai-badge">🤖 AI 定价分析</span>
+            <el-tag :type="pricing.reasonable ? 'success' : 'warning'" size="small" effect="light">
+              {{ pricing.diagnosis }}
+            </el-tag>
+          </div>
+          <div class="ai-price-range">
+            模型建议价
+            <b>¥{{ pricing.p50 }}</b>
+            <span class="ai-price-interval">
+              （合理区间 ¥{{ pricing.p25 }} ~ ¥{{ pricing.p75 }}）
+            </span>
+          </div>
+          <div v-if="pricing.factors && pricing.factors.length" class="ai-price-factors">
+            <span v-for="(f, i) in pricing.factors.slice(0, 4)" :key="i" class="ai-factor-chip">
+              {{ f.feature }}：{{ f.value }}
+            </span>
+          </div>
+        </div>
+
         <!-- 元信息 -->
         <div class="meta-row">
           <div class="meta-item">
@@ -203,6 +225,28 @@
         </div>
       </div>
     </div>
+
+    <!-- ★ 相似商品推荐（campus-trade 3.0 新增）-->
+    <div v-if="similarList.length" class="detail-section">
+      <div class="section-title-bar">
+        <h3>🔍 相似商品推荐</h3>
+        <span class="review-count-badge">{{ similarLabel }}</span>
+      </div>
+      <div class="similar-grid">
+        <div v-for="s in similarList" :key="s.id" class="similar-card" @click="goGoods(s.id)">
+          <div class="similar-img-wrap">
+            <img v-if="firstImg(s.images)" :src="firstImg(s.images)" class="similar-img" />
+            <div v-else class="similar-img-placeholder">
+              <el-icon :size="26" color="#dcdfe6"><PictureFilled /></el-icon>
+            </div>
+          </div>
+          <div class="similar-body">
+            <div class="similar-name" :title="s.title">{{ s.title }}</div>
+            <div class="similar-price">¥{{ s.price }}</div>
+          </div>
+        </div>
+      </div>
+    </div>
   </div>
 </template>
 
@@ -215,9 +259,12 @@ import {
   Folder, View, Clock, Lock, ShoppingCartFull, ChatLineSquare, UserFilled, WarningFilled
 } from '@element-plus/icons-vue'
 import { getGoodsDetail } from '../api/goods'
+import { priceSuggestForGoods } from '../api/ai'
+import { recommendSimilar } from '../api/recommend'
 import { createOrder } from '../api/order'
 import { getReviewsByGoods } from '../api/review'
 import { addFavorite, removeFavorite, checkFavorite } from '../api/favorite'
+import { trackClick, trackExpose, flush } from '../utils/track'
 import { useAuthStore } from '../stores/auth'
 
 const route = useRoute()
@@ -231,6 +278,11 @@ const buying = ref(false)
 const favorited = ref(false)
 const favLoading = ref(false)
 const loading = ref(false)
+
+// ---- AI 增强数据（campus-trade 3.0）----
+const pricing = ref(null)
+const similarList = ref([])
+const similarLabel = ref('')
 
 const isLoggedIn = useAuthStore().isLoggedIn
 
@@ -271,12 +323,43 @@ onMounted(async () => {
     if (isLoggedIn.value) {
       favorited.value = await checkFavorite(id) || false
     }
+    // 埋点：进入详情页视为一次点击行为
+    trackClick(id, 0, 'DETAIL')
+
+    // 并行加载 AI 定价分析与相似商品（失败不影响主流程）
+    loadAiEnhancements(id)
   } catch {
     /* handled by interceptor */
   } finally {
     loading.value = false
   }
 })
+
+/** 加载 AI 定价诊断与相似商品推荐（非阻塞） */
+async function loadAiEnhancements(id) {
+  try {
+    pricing.value = await priceSuggestForGoods(id)
+  } catch { pricing.value = null }
+
+  try {
+    const list = await recommendSimilar(id, 8)
+    similarList.value = Array.isArray(list) ? list : []
+    const src = similarList.value[0]?.source
+    similarLabel.value = src === 'AI实时' ? 'AI 实时计算' : (src || '同品类')
+    // 相似商品曝光埋点
+    similarList.value.forEach((s, i) => trackExpose(s.id, i, 'SIMILAR'))
+  } catch { similarList.value = [] }
+}
+
+function goGoods(id) {
+  router.push(`/goods/${id}`)
+}
+
+function firstImg(images) {
+  try {
+    return JSON.parse(images || '[]')[0] || ''
+  } catch { return '' }
+}
 
 async function toggleFavorite() {
   favLoading.value = true
@@ -322,6 +405,105 @@ function formatDate(dateStr) {
 </script>
 
 <style scoped>
+/* ===== AI 定价分析 ===== */
+.ai-price-box {
+  background: linear-gradient(135deg, #f0f7ff 0%, #f7f2ff 100%);
+  border: 1px solid #dbe7fb;
+  border-radius: var(--radius-md);
+  padding: 13px 15px;
+  margin-top: 16px;
+}
+
+.ai-price-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 9px;
+}
+
+.ai-badge {
+  font-size: 13px;
+  font-weight: 600;
+  color: #2b6cb0;
+}
+
+.ai-price-range {
+  font-size: 13.5px;
+  color: var(--color-text-secondary);
+  line-height: 1.7;
+}
+.ai-price-range b {
+  font-size: 18px;
+  color: #2b6cb0;
+  margin: 0 3px;
+}
+.ai-price-interval {
+  font-size: 12px;
+  color: var(--color-text-placeholder);
+}
+
+.ai-price-factors {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 9px;
+}
+.ai-factor-chip {
+  font-size: 11.5px;
+  color: #5a6b7f;
+  background: rgba(255,255,255,0.8);
+  border-radius: 10px;
+  padding: 3px 9px;
+}
+
+/* ===== 相似商品 ===== */
+.similar-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 13px;
+}
+
+.similar-card {
+  background: #fff;
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  cursor: pointer;
+  transition: all var(--transition-normal);
+  box-shadow: var(--shadow-sm);
+}
+.similar-card:hover {
+  transform: translateY(-4px);
+  box-shadow: var(--shadow-hover);
+}
+
+.similar-img-wrap {
+  height: 110px;
+  background: #f5f5f5;
+  overflow: hidden;
+}
+.similar-img { width: 100%; height: 100%; object-fit: cover; transition: transform 0.35s; }
+.similar-card:hover .similar-img { transform: scale(1.07); }
+.similar-img-placeholder {
+  width: 100%; height: 100%;
+  display: flex; align-items: center; justify-content: center;
+  background: linear-gradient(135deg, #f5f5f5, #e8e8e8);
+}
+
+.similar-body { padding: 8px 10px 10px; }
+.similar-name {
+  font-size: 12.5px;
+  color: var(--color-text-primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  margin-bottom: 5px;
+}
+.similar-price {
+  font-size: 15px;
+  font-weight: 700;
+  color: #ff6b35;
+}
+
 /* ===== 面包屑 ===== */
 .breadcrumb {
   padding: 12px 0;

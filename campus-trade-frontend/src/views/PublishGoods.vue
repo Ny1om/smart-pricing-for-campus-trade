@@ -14,6 +14,25 @@
             <el-option v-for="cat in categories" :key="cat.id" :label="cat.name" :value="cat.id" />
           </el-select>
         </el-form-item>
+
+        <!-- 成色与使用时长：定价模型的关键特征 -->
+        <el-form-item label="成色">
+          <el-select v-model="form.conditionRank" placeholder="选择成色" style="width: 220px;">
+            <el-option v-for="c in conditionOptions" :key="c.value" :label="c.label" :value="c.value" />
+          </el-select>
+          <el-form-item label="已使用" class="inline-item">
+            <el-input-number v-model="form.useMonths" :min="0" :max="120" :controls="false"
+                             placeholder="0" style="width: 110px;" />
+            <span class="unit-text">个月</span>
+          </el-form-item>
+          <el-checkbox v-model="form.hasAccessory" class="inline-check">配件完整</el-checkbox>
+        </el-form-item>
+
+        <!-- ★ AI 智能定价助手 -->
+        <el-form-item label="智能定价">
+          <PricingAssistant :form="form" @apply="onApplyPrice" />
+        </el-form-item>
+
         <el-form-item label="售价" prop="price">
           <el-input-number v-model="form.price" :min="0" :precision="2" :controls="false" placeholder="0.00" style="width: 200px;" />
           <span class="unit-text">元</span>
@@ -60,6 +79,7 @@ import { ElMessage } from 'element-plus'
 import { Plus } from '@element-plus/icons-vue'
 import { publishGoods, updateGoods, getGoodsDetail, uploadImages } from '../api/goods'
 import { getCategories } from '../api/category'
+import PricingAssistant from '../components/PricingAssistant.vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -73,13 +93,34 @@ const uploadedUrls = ref([])
 const fileList = ref([])
 const urlMap = ref({})
 
+/** 成色选项：value 与 ML 模型的 condition_rank 对齐（0 最好） */
+const conditionOptions = [
+  { label: '全新', value: 0 },
+  { label: '几乎全新', value: 1 },
+  { label: '九成新', value: 2 },
+  { label: '八成新', value: 3 },
+  { label: '七成新', value: 4 },
+  { label: '六成新及以下', value: 5 }
+]
+
 const form = reactive({
   title: '',
   categoryId: null,
   price: null,
   originalPrice: null,
-  description: ''
+  description: '',
+  // ---- 以下是定价模型所需的额外特征 ----
+  conditionRank: 2,     // 默认九成新
+  useMonths: 0,
+  hasAccessory: false,
+  brand: ''
 })
+
+/** 采纳 AI 建议价 */
+function onApplyPrice(v) {
+  form.price = Number(v.toFixed(2))
+  ElMessage.success(`已采用建议价 ¥${form.price}`)
+}
 
 const rules = {
   title: [{ required: true, message: '请输入标题', trigger: 'blur' }],
@@ -229,6 +270,26 @@ async function handleSubmit() {
 .form-actions {
   display: flex;
   gap: 12px;
+}
+
+/* 成色/使用时长 同行布局 */
+.inline-item {
+  display: inline-flex;
+  margin-left: 18px;
+  margin-bottom: 0;
+}
+
+.inline-check {
+  margin-left: 18px;
+}
+
+/* 智能定价区域需要占满整行 */
+:deep(.el-form-item__content) {
+  flex-wrap: wrap;
+}
+
+:deep(.pricing-assistant) {
+  width: 100%;
 }
 
 .submit-btn {

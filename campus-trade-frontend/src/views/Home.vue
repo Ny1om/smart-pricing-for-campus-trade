@@ -71,6 +71,18 @@
       </div>
     </section>
 
+    <!-- 个性化推荐区（campus-trade 3.0 新增）-->
+    <section class="recommend-wrap">
+      <div class="container">
+        <RecommendList
+          ref="recommendRef"
+          title="猜你喜欢"
+          subtitle="基于你的浏览、收藏与下单行为，由推荐模型实时排序"
+          :limit="12"
+        />
+      </div>
+    </section>
+
     <!-- 商品列表区 -->
     <section class="goods-section">
       <div class="container">
@@ -142,16 +154,20 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted, watch } from 'vue'
+import { ref, computed, onMounted, onBeforeUnmount, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { Search, Plus, FolderDelete } from '@element-plus/icons-vue'
 import { searchGoods } from '../api/goods'
 import { useAuthStore } from '../stores/auth'
 import { getCategories } from '../api/category'
 import GoodsCard from '../components/GoodsCard.vue'
+import RecommendList from '../components/RecommendList.vue'
+import { startTracking, flush } from '../utils/track'
 
 const route = useRoute()
 const router = useRouter()
+
+const recommendRef = ref(null)
 
 const keyword = ref('')
 const categoryId = ref(null)
@@ -195,6 +211,8 @@ function getCategoryName(id) {
 }
 
 onMounted(async () => {
+  // 启动行为埋点定时上报（推荐系统的数据来源）
+  startTracking()
   try {
     categories.value = (await getCategories()) || []
   } catch { /* handled by interceptor */ }
@@ -203,6 +221,11 @@ onMounted(async () => {
     keyword.value = route.query.keyword
   }
   await doSearch()
+})
+
+// 离开首页时立即上报缓存的行为，避免丢失
+onBeforeUnmount(() => {
+  flush()
 })
 
 // 监听路由query变化

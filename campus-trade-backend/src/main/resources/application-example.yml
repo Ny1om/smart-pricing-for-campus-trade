@@ -15,19 +15,46 @@ spring:
 
   sql:
     init:
-      mode: always
+      # schema.sql 与 schema_v3.sql 需手动执行一次（见 README 步骤 2）。
+      # 首次部署时可临时改为 always，之后建议改回 never 避免重复建表。
+      mode: never
+
+  jackson:
+    date-format: yyyy-MM-dd HH:mm:ss
+    time-zone: Asia/Shanghai
 
 mybatis-plus:
   configuration:
     map-underscore-to-camel-case: true
+    # 生产环境建议注释掉，避免 SQL 日志刷屏
     log-impl: org.apache.ibatis.logging.stdout.StdOutImpl
   global-config:
     db-config:
       id-type: auto
 
 jwt:
+  # 生产环境请替换为随机长字符串
   secret: your_jwt_secret_key
   expiration: 86400000
 
 upload:
   path: ./uploads
+
+# ============================================================
+# AI 推理服务配置（campus-trade 3.0 新增）
+# 对应 Python FastAPI 服务：ml/service/main.py
+# ============================================================
+ai:
+  service:
+    # Python 推理服务地址
+    url: http://127.0.0.1:8000
+    # 单次调用超时（毫秒）。超过则降级到数据库预计算结果。
+    # 实测稳态推理延迟 < 10ms，300ms 有充足余量。
+    timeout-ms: 300
+    # 总开关：置 false 可强制走降级路径（用于演示降级能力）
+    enabled: true
+    circuit-breaker:
+      # 连续失败次数达到该值即熔断
+      failure-threshold: 3
+      # 熔断后冷却时间（毫秒），期间直接降级不再请求
+      cooldown-ms: 30000
