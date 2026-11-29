@@ -138,6 +138,12 @@ public class PricingService {
             out.put("degraded", false);
             out.put("source", "AI实时推理");
 
+            // 价格决策层：收益优先价 / 快速出手价 / 30 天成交概率
+            JsonNode decision = node.get("decision");
+            if (decision != null && decision.isObject()) {
+                out.put("decision", decision);
+            }
+
             // 取解释
             JsonNode ex = aiClient.post("/predict/price/explain", body);
             if (ex != null && ex.has("factors")) {

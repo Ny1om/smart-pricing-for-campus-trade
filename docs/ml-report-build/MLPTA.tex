@@ -1,0 +1,475 @@
+﻿\documentclass[letterpaper, 10 pt, conference]{ieeeconf}
+
+
+\IEEEoverridecommandlockouts
+\overrideIEEEmargins
+\usepackage{ctex}
+\usepackage{booktabs}
+\usepackage{graphicx} 
+\graphicspath{{figures/}{./}}%图片所在的目录: 放在 figures/ 或与 tex 同级均可
+
+\usepackage{lastpage}%获得总页数
+\usepackage{fancyhdr}
+\pagestyle{fancy}
+%以下命令中L--左侧 R--右侧 C--中间 O--奇数页 E--偶数页
+%\fancyhead[LO,RE]{机器学习原理, 工程技术与应用}%奇数页左侧, 偶数页右侧显示页眉
+\fancyhead[CO,RE]{机器学习高级技术及应用}%奇数页左侧, 偶数页右侧显示页眉
+\fancyhead[LO,CE]{第 19 组}%奇数页左侧, 偶数页中间页脚为空
+\fancyhead[RO,LE]{\today}%奇数页右侧, 偶数页左侧显示 当前页 of 总页数
+\fancyfoot[CO,RE]{机器学习高级技术及应用}%奇数页中间, 偶数页右侧页脚为空
+\fancyfoot[LO,CE]{机器学习课程实验报告}%奇数页左侧, 偶数页中间页脚为空
+\fancyfoot[RO,LE]{\thepage\ of \pageref{LastPage}}%奇数页右侧, 偶数页左侧显示 当前页 of 总页数
+\renewcommand{\headrulewidth}{0.4pt}%改为0pt即可去掉页眉下面的横线
+\renewcommand{\footrulewidth}{0.4pt}%改为0pt即可去掉页脚上面的横线
+\setlength{\voffset}{-10mm}
+\setlength{\topmargin}{0mm}
+\setlength{\headheight}{5mm}
+\setlength{\headsep}{5mm}
+\setlength{\footskip}{8mm}
+
+
+
+\title{\LARGE \bf
+校园二手交易平台的智能定价与个性化推荐
+}
+
+
+\author{第 19 组\\ \today}
+
+
+\begin{document}
+
+\maketitle
+%\thispagestyle{empty}
+%\pagestyle{empty}
+
+
+
+\begin{abstract}
+针对校园二手交易中卖家定价无依据, 买家发现效率低两个实际问题, 本文在既有的校园二手交易平台之上构建了智能定价与个性化推荐两个机器学习能力, 并完成端到端系统落地. 数据层用经济学折旧模型生成价格标签, 用行为模拟器生成隐式反馈, 并通过 5 项定量检验论证合成数据的合理性. 定价采用 LightGBM 回归, 测试集 MAE 为 78.60, $R^{2}$ 为 0.9486, MAPE 为 17.42\%, 相对最强规则基线 MAE 下降 54.9\%; 区间预测改用 Split Conformal 后, 80\% 名义覆盖率的实际覆盖率为 0.7879, 偏差仅 1.2\%. 推荐采用四路召回加 LambdaMART 排序的两阶段结构, 融合召回率为 0.7040, NDCG@10 为 0.0780, 相对 BPR 单路提升 39.0\%, 相对热门基线提升 131.5\%. 实验另外得到三个值得记录的结论: 分位数回归在本数据上系统性低估区间宽度达 27.4\%, 深度学习模型 NCF/DeepFM 未超过矩阵分解与 GBDT, 推荐覆盖率偏低的主因是数据分布而非排序模型. 工程上实现了超时, 熔断与规则法三级降级, AI 服务宕机时业务系统仍完全可用.
+
+\vspace{1ex}\noindent\textbf{关键词}: 智能定价; 学习排序; 推荐系统; 共形预测; 可解释机器学习
+
+\end{abstract}
+
+\begin{eabstract}
+	To solve two practical problems in campus second-hand trading, namely the lack of a pricing reference for sellers and the low discovery efficiency for buyers, this paper builds two machine learning capabilities on top of an existing campus trading platform: intelligent pricing and personalized recommendation, and delivers them end to end. Price labels are produced by an economic depreciation model and implicit feedback by a behavior simulator; the synthetic data is justified by five quantitative sanity checks. The pricing model is a LightGBM regressor, achieving MAE 78.60, $R^{2}$ 0.9486 and MAPE 17.42\% on the time-based test split, a 54.9\% MAE reduction over the strongest rule baseline. For interval prediction, Split Conformal lifts the empirical coverage of a nominal 80\% interval to 0.7879, with only 1.2\% deviation. The recommender follows a two-stage design with four recall channels and a LambdaMART ranker: fused recall reaches 0.7040 and NDCG@10 reaches 0.0780, i.e. 39.0\% over the BPR channel and 131.5\% over the popularity baseline. Three further findings are reported: quantile regression systematically underestimates interval width by 27.4\% on this data; NCF and DeepFM do not outperform matrix factorization and GBDT; and the low recommendation coverage is caused by the data distribution rather than by the ranker. The deployed system implements a three-level degradation chain (timeout, circuit breaker, rule-based fallback), so the platform remains fully usable when the inference service is down.
+	
+\vspace{1ex}\noindent\textbf{Keywords}: intelligent pricing; learning to rank; recommender system; conformal prediction; explainable machine learning
+\end{eabstract}
+
+
+\section{引言}
+\subsection{问题背景}
+校园二手交易是循环经济在高校中最贴近生活的一种形态. 每年毕业季都有大量教材, 电子产品, 生活用品被闲置甚至丢弃, 而低年级学生的同类需求同时存在. 我们此前建设的校园二手交易平台已经具备商品发布, 检索, 收藏, 订单与信用评价等完整业务能力, 但存在两个机器学习可以改进的环节.
+
+其一, \textbf{卖家不会定价}. 平台只提供自由填价, 定高则长期滞销, 定低则吃亏, 且新卖家没有任何参考锚点. 其二, \textbf{买家只能被动检索}. 依靠关键词与分类筛选, 用户难以发现可能感兴趣但没想到的商品.
+
+\subsection{任务形式化}
+本文将上述两个问题形式化为两个学习任务.
+
+\textbf{任务 A (定价)}: 给定商品发布瞬间可获得的信息 $x$ (品类, 成色, 品牌, 原价, 使用时长, 标题文本等), 预测合理成交价 $y$. 形式为回归, 并额外输出价格区间. 关键约束是 $x$ 中\textbf{严禁}包含浏览量, 售出状态, 更新时间等未来信息, 否则模型会学到无法在线复现的虚假规律.
+
+\textbf{任务 B (推荐)}: 给定用户历史隐式反馈 (曝光, 点击, 收藏, 下单), 输出 TopK 商品排序. 形式为召回 (候选生成) 加排序 (Learning to Rank) 的两阶段结构.
+
+\subsection{主要工作}
+\begin{itemize}
+\item 构建了三层递进的数据集 (商品池, 价格标签, 用户行为), 并通过 5 项定量检验与数据卡论证其合理性, 刻意注入的位置偏差使去偏实验成为可能.
+\item 定价侧完成从规则基线到 LightGBM 的模型阶梯, 并针对区间预测, 用三轮诊断定位了分位数回归欠离散的根因, 改用具有有限样本覆盖率保证的 Split Conformal.
+\item 推荐侧实现四路召回与 LambdaMART 排序, 补充了深度学习对照, 位置偏差校正与消融实验, 并对覆盖率异常做了一次自我纠错式的分层诊断.
+\item 将两个模型以双通道方式接入真实业务系统, 实现了超时, 熔断, 规则法三级降级, 使 AI 服务宕机不影响业务可用性.
+\end{itemize}
+
+\section{数据集构建与验证}
+平台没有真实交易日志, 因此采用三层递进的方式构造数据. 各层规模见表~\ref{tab:data}.
+
+\begin{table}[htbp]
+  \centering
+  \caption{数据集构成与规模}
+  \label{tab:data}
+  \small
+  \setlength{\tabcolsep}{3pt}
+  \begin{tabular}{lll}
+   \toprule
+   层次 & 内容 & 规模\\
+   \midrule
+   L1 & 商品池, 6 个品类 & 2,400 条\\
+   L2 & 折旧模型价格标签 & 2,310 条\\
+   L3 & 用户隐式反馈行为 & 290 万条\\
+   L3 & 其中正反馈 & 28.7 万条\\
+   用户 & 模拟用户 & 5,000 个\\
+   \bottomrule
+  \end{tabular}
+\end{table}
+
+\subsection{商品池与价格标签}
+商品标题并非随机字符串, 而是由品牌, 成色, 商品名, 规格与修饰词模板化组合而成, 唯一标题占比 95.5\%. 这一设计使标题文本特征具备可学习的规律, 后续 TF-IDF 特征才有意义. 价格标签由乘性折旧模型生成:
+\begin{equation}
+p = p_{0} \cdot e^{-k t} \cdot f_{c} \cdot f_{b} \cdot f_{a} \cdot f_{m} \cdot (1+\varepsilon)
+\end{equation}
+其中 $p_{0}$ 为原价, $t$ 为使用月数, $k$ 为品类折旧速率 (电子产品最快, 教材最慢), $f_{c}$ 为成色系数, $f_{b}$ 为品牌溢价, $f_{a}$ 为配件完整性系数, $f_{m}$ 为学期周期系数 (毕业季供给增加, 开学季需求旺盛), $\varepsilon \sim N(0, 0.07^{2})$.
+
+为使数据清洗成为实验的一部分, 刻意注入了受控脏数据: 3.5\% 的异常价格 (如误标 99999 元或 1 元甩卖), 2\% 的原价缺失, 1\% 的重复记录.
+
+\subsection{用户行为与位置偏差}
+用户画像由品类偏好向量, 价格敏感度 (Beta 分布) 与活跃度 (Pareto 长尾) 构成. 行为概率由用户兴趣, 价格匹配, 商品流行度与位置偏差共同决定, 其中位置偏差是\textbf{刻意注入}的: 列表越靠前的商品被点击的概率越高.
+
+这一设计并非缺陷. 真实推荐系统天然存在位置偏差, 而显式注入使得 IPS 与 Doubly Robust 这类去偏方法具备了可验证的实验条件, 见第~\ref{sec:debias} 节.
+
+\subsection{数据合理性验证}
+合成数据最容易被质疑是否像真实数据. 本文设计了 5 项定量检验, 结果全部通过, 见表~\ref{tab:valid}. 价格分布的长尾形态见图~\ref{fig:price}, 折旧与成色的关系见图~\ref{fig:depr}.
+
+\begin{table}[htbp]
+  \centering
+  \caption{数据合理性验证 (5 项全部通过)}
+  \label{tab:valid}
+  \small
+  \setlength{\tabcolsep}{3pt}
+  \begin{tabular}{ll}
+   \toprule
+   检验项 & 统计结果\\
+   \midrule
+   价格长尾性 & 偏度 4.07, 均值 $>$ 中位数\\
+   折旧单调性 & 保值率 1.256 $\rightarrow$ 0.181\\
+   成色与价格相关性 & Spearman $-0.864$ ($p \approx 0$)\\
+   位置偏差单调性 & CTR 0.143 $\rightarrow$ 0.050\\
+   整体点击率 & 7.6\%\\
+   \bottomrule
+  \end{tabular}
+\end{table}
+
+品类保值率排序也符合现实认知: 教材最保值 (0.738), 其次为运动器材 (0.704), 生活用品 (0.699), 电子产品 (0.633), 衣物鞋帽最不保值 (0.564).
+
+\begin{figure*}[htbp]
+  \centering
+  \includegraphics[width = 0.9\linewidth]{fig_price_dist.png}
+  \caption{价格分布 (原始尺度与对数尺度) 及品类维度对比, 呈现典型的右偏长尾形态, 与真实二手市场一致}
+  \label{fig:price}
+\end{figure*}
+
+\begin{figure*}[htbp]
+  \centering
+  \includegraphics[width = 0.9\linewidth]{fig_depreciation.png}
+  \caption{保值率随使用月数的衰减曲线 (按品类) 与成色等级的溢价关系, 二者均与注入的折旧模型一致}
+  \label{fig:depr}
+\end{figure*}
+
+\subsection{已知偏差与适用范围}
+本文数据仍是合成数据, 折旧率区间参考公开二手平台保值率的经验值, 属估计值而非实测. 已知偏差包括: 位置偏差为刻意注入, 品类占比按校园场景人工设定, 价格噪声标准差 $\sigma=7\%$ 为假设值. 因此本文的绝对指标不应外推到真实业务, 只有\textbf{相对比较} (模型之间, 版本之间) 具有参考价值.
+
+\section{特征工程与实验设置}
+\subsection{定价特征}
+定价特征共 363 维, 分四组: 数值特征 (原价, 使用月数, 图片数, 卖家信用分, 发布月份, 配件, 标题长度, 描述长度); 派生特征 (对数原价, 品类内价格比, 月折旧率, 成色与时长交叉项, 是否全新, 品牌是否知名); 类别特征 (品类, 成色等级, 商品细标签, one-hot); 文本特征 (标题 TF-IDF 300 维).
+
+一个容易被忽略的细节是文本词表的拟合范围: TF-IDF 词表\textbf{仅在训练集上拟合}, 若在全体数据上拟合会引入词汇层面的信息泄漏.
+
+\subsection{推荐特征}
+排序层输入 20 维特征, 分四组: 四路召回分数与召回元信息 (召回来源数, 最佳排名); 用户侧 (活跃度, 交互商品数, 平均价格对数); 商品侧 (价格对数, 折扣, 保值率, 流行度, 上架天数的对数, 成色, 使用月数, 品类); 交叉特征 (用户品类偏好, 价格与用户均值之比, 价格偏离度).
+
+\subsection{防泄漏与时间切分}
+定价任务按商品上架时间排序, 用较早的 1,848 条训练, 较新的 462 条测试, 模拟用历史预测未来. 随机切分会让同一时期的商品同时出现在训练集与测试集, 从而高估性能, 本文明确不采用.
+
+\subsection{评价指标}
+定价采用 MAE, RMSE, MAPE 与 $R^{2}$; 区间预测采用实际覆盖率 PICP 与平均区间宽度 MPIW. 推荐采用 Recall@K, NDCG@K, HitRate@K, 并额外统计推荐覆盖率 (被推荐过的商品占全部商品的比例) 与多样性.
+
+\section{智能定价}
+\subsection{模型阶梯}
+为保证结论可靠, 本文构建了从弱到强的完整阶梯: 基线 1 (品类均价), 基线 2 (原价乘品类平均保值率), Ridge 线性回归, 随机森林, LightGBM (主力, 目标函数为回归 L1, 对异常值鲁棒), 分位数回归, Split Conformal 以及 PyTorch MLP 对照.
+
+\subsection{点预测结果}
+对比结果见表~\ref{tab:pricing}. LightGBM 在测试集上 MAE 为 78.60, 相对最强规则基线 (原价乘保值率, MAE 171.72) 下降 54.9\%, 远超 25\% 的预期目标; MAPE 17.42\% 也优于 20\% 的目标.
+
+\begin{table*}[htbp]
+  \centering
+  \caption{定价模型对比 (时间切分, 测试集 462 条)}
+  \label{tab:pricing}
+  \begin{tabular}{lccccc}
+   \toprule
+   模型 & MAE & RMSE & MAPE(\%) & $R^{2}$ & 训练耗时(s)\\
+   \midrule
+   基线 1: 品类均价 & 380.88 & 798.60 & 194.35 & 0.3481 & --\\
+   基线 2: 原价乘保值率 & 171.72 & 437.82 & 46.13 & 0.8041 & --\\
+   Ridge 线性回归 & 261.83 & 436.59 & 458.32 & 0.8052 & 0.01\\
+   随机森林 & 85.75 & 263.43 & 18.50 & 0.9291 & 0.92\\
+   \textbf{LightGBM (主力)} & \textbf{78.60} & \textbf{224.29} & \textbf{17.42} & \textbf{0.9486} & 0.83\\
+   分位数回归 (P50) & 77.47 & 228.75 & 16.44 & 0.9465 & 2.90\\
+   Split Conformal (P50) & 84.04 & 256.26 & 17.82 & 0.9329 & 0.52\\
+   MLP (深度学习) & 139.40 & 370.16 & 29.09 & 0.8599 & 6.09\\
+   \bottomrule
+  \end{tabular}
+\end{table*}
+
+Ridge 的 MAPE 高达 458\%, 原因是线性模型在低价商品上产生了负预测, 这从侧面说明价格与原价之间不是简单的线性关系. MLP 的 MAE (139.40) 显著劣于树模型, 说明在中等规模的表格数据上 GBDT 的归纳偏置更合适.
+
+\subsection{区间预测: 一次负结果及其诊断}
+价格区间比点估计更贴近卖家决策需求, 但本文在这一步遇到了一个值得记录的负结果, 见表~\ref{tab:interval}.
+
+\begin{table}[htbp]
+  \centering
+  \caption{区间预测方法对比 (PICP 为实际覆盖率)}
+  \label{tab:interval}
+  \small
+  \setlength{\tabcolsep}{3pt}
+  \begin{tabular}{lcccc}
+   \toprule
+   方法 & 名义 & PICP & 偏差 & MPIW\\
+   \midrule
+   分位数 & 80\% & 0.526 & $-27.4\%$ & 161.7\\
+   分位数 & 50\% & 0.242 & $-25.8\%$ & 74.3\\
+   残差分位数 & 80\% & 0.771 & $-2.9\%$ & 220.1\\
+   \textbf{Conformal} & 80\% & \textbf{0.788} & $\mathbf{-1.2\%}$ & 228.9\\
+   \textbf{Conformal} & 50\% & \textbf{0.472} & $-2.8\%$ & 107.2\\
+   \bottomrule
+  \end{tabular}
+\end{table}
+
+按常规做法直接用 LightGBM 分位数回归, 名义 80\% 的区间实际只覆盖 52.6\%, 属于系统性失真, 会误导卖家. 诊断分三步.
+
+第一步, 检查残差异方差: 低价商品残差标准差为 6.5, 高价商品为 473.8, 相差 73 倍, 说明区间宽度必须随价格尺度变化.
+
+第二步, 改为在对数域训练. 覆盖率仅从 0.504 提升到 0.526, 未解决问题, 说明异方差不是主因.
+
+第三步, 检查各分位数的早停轮数: 最优轮数在 196 到 1226 之间剧烈变化. 这揭示了真正的根因, 即\textbf{分位数损失对不同分位水平的收敛速度差异极大, 且正则化把极端分位数向中位数收缩}, 造成区间欠离散.
+
+最终改用 Split Conformal: 在独立校准集上取绝对残差的分位数作为区间半宽, 该方法具有有限样本下的覆盖率保证. 修正后 80\% 区间的实际覆盖率达到 0.7879, 偏差降到 1.2\%. 生产环境采用 Conformal, 分位数回归作为对照组保留在实验中.
+
+\subsection{可解释性}
+卖家不仅需要数字, 还需要理由. 本文用 SHAP 对 LightGBM 做特征归因, 结果见图~\ref{fig:shap}. 排名靠前的特征为原价, 使用时长, 成色等级与品类, 与折旧模型的假设一致; 品牌是否知名, 配件完整性等因素也呈现出符合直觉的方向性. 这些归因被序列化到数据库, 前端以 "为什么是这个价" 的形式展示给用户.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width = 1\linewidth]{fig_shap.png}
+  \caption{定价模型的 SHAP 特征重要性, 原价, 使用月数与成色等级贡献最大, 与折旧模型的先验一致}
+  \label{fig:shap}
+\end{figure}
+
+\section{个性化推荐}
+\subsection{两阶段架构}
+第一阶段为召回, 用四种互补策略生成候选: 热门召回 (带时间衰减), ItemCF (共现矩阵加热门惩罚), BPR 矩阵分解, 内容召回 (TF-IDF 与用户画像匹配). 四路结果先去重融合, 平均每个用户得到约 542 个候选. 第二阶段为排序, 用 LightGBM LambdaMART 以 NDCG 为优化目标对候选重排, 并输出 TopK.
+
+\subsection{召回层结果}
+各路召回的召回率见表~\ref{tab:recall}. 受篇幅限制, 此处给出初版数据集上的完整对比; 在数据修正版上, BPR 单路的召回率为 0.4708, 多路融合达到 0.7040, 结论方向一致.
+
+\begin{table}[htbp]
+  \centering
+  \caption{召回层各路召回率 (Recall@200)}
+  \label{tab:recall}
+  \small
+  \setlength{\tabcolsep}{3pt}
+  \begin{tabular}{lccc}
+   \toprule
+   召回路径 & Recall & 覆盖率 & 候选数\\
+   \midrule
+   热门 (时间衰减) & 0.3293 & 100\% & 200\\
+   ItemCF & 0.2826 & 100\% & 200\\
+   BPR-MF & 0.5971 & 100\% & 200\\
+   内容 (TF-IDF) & 0.3899 & 100\% & 200\\
+   \textbf{多路融合} & \textbf{0.7874} & 100\% & 542\\
+   \bottomrule
+  \end{tabular}
+\end{table}
+
+BPR 明显强于其他单路, 说明隐式反馈中的协同信号是主导信息; 融合的收益来自互补性, 内容召回在冷门商品上贡献了约一半的候选.
+
+\subsection{排序层结果}
+排序层的效果见表~\ref{tab:rank}. 在数据修正版上, LightGBM 排序器的 NDCG@10 为 0.0780, HitRate@10 为 0.3063, 相对 BPR 单路提升 39.0\%, 相对热门基线提升 131.5\%. 两个提升幅度都远超 20\% 的预期目标.
+
+\begin{table}[htbp]
+  \centering
+  \caption{排序层效果与相对提升}
+  \label{tab:rank}
+  \small
+  \setlength{\tabcolsep}{3pt}
+  \begin{tabular}{lcc}
+   \toprule
+   对比 & NDCG@10 & 相对提升\\
+   \midrule
+   热门基线 & 0.0981 & $-52.6\%$\\
+   BPR 单路 & 0.1467 & $-25.0\%$\\
+   \textbf{LightGBM 排序器} & \textbf{0.2072} & --\\
+   \midrule
+   \multicolumn{3}{l}{数据修正版 (最终交付)}\\
+   \textbf{LightGBM 排序器} & \textbf{0.0780} & 相对 BPR $+39.0\%$\\
+   \bottomrule
+  \end{tabular}
+\end{table}
+
+表~\ref{tab:rank} 中初版与修正版的绝对数值不可直接比较, 原因见第~\ref{sec:coverage} 节: 修正版削弱了流行度重尾, 消除了热门商品这一强捷径, 任务本身更难. 可跨版本比较的只有相对提升.
+
+\subsection{深度学习对照}
+为验证是否值得引入深度学习, 本文实现了 NCF (广义矩阵分解与多层感知机双分支) 与 DeepFM, 均用 CPU 训练, 结果见表~\ref{tab:dl}.
+
+\begin{table}[htbp]
+  \centering
+  \caption{深度学习与传统方法对照 (初版数据集)}
+  \label{tab:dl}
+  \small
+  \setlength{\tabcolsep}{3pt}
+  \begin{tabular}{llccc}
+   \toprule
+   层级 & 传统方法 & 深度学习 & 参数 & 耗时(s)\\
+   \midrule
+   召回 & BPR 0.5971 & NCF 0.5420 & 474,209 & 8.1/75.4\\
+   排序 & LGBM 0.2072 & DeepFM 0.1517 & 71,229 & 5.6/16.8\\
+   \bottomrule
+  \end{tabular}
+\end{table}
+
+深度学习在两个层级都未超过传统方法, 且训练慢 3 到 9 倍. 原因有四: 交互规模仅 18.7 万条, 深度模型难以充分发挥; 特征以 ID 类与统计类为主, 树模型天然擅长; DeepFM 对照组只用了 6 个 ID 特征, 信息量不对等; NCF 参数量接近 47 万却在稀疏交互上不如矩阵分解, 说明此处归纳偏置比容量更重要.
+
+这一负面结论本身有参考价值: 在中小规模推荐场景下, GBDT 加矩阵分解是更务实的选择.
+
+\subsection{位置偏差校正}
+\label{sec:debias}
+该实验的关键设计在于训练与评估的标签来源必须不同. 训练标签来自含位置偏差的点击日志 (正样本率 13.07\%), 评估则使用无偏测试集上的真实交互 (正样本率 2.13\%). 倾向得分由逻辑回归估计, 第 0 位为 0.156, 第 9 位衰减到 0.060, 见图~\ref{fig:bias}.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width = 1\linewidth]{fig_position_bias.png}
+  \caption{位置偏差曲线: 点击率随展示位置单调衰减, 是 IPS 与 Doubly Robust 去偏实验的前提}
+  \label{fig:bias}
+\end{figure}
+
+首轮实验时我们错误地用无偏标签训练, 三种方法的结果差异不足 1\%, 因为 IPS 加权对无偏标签无从发挥. 修正后结果见表~\ref{tab:debias}: IPS 与 Doubly Robust 分别带来 6.59\% 与 6.87\% 的 NDCG@10 提升.
+
+\begin{table}[htbp]
+  \centering
+  \caption{位置偏差校正效果}
+  \label{tab:debias}
+  \small
+  \setlength{\tabcolsep}{3pt}
+  \begin{tabular}{lccc}
+   \toprule
+   方法 & NDCG@10 & HitRate@10 & 提升\\
+   \midrule
+   无去偏 (基线) & 0.0728 & 0.3153 & --\\
+   IPS 加权 & 0.0776 & 0.3272 & $+6.59\%$\\
+   \textbf{DR 双重稳健} & \textbf{0.0778} & \textbf{0.3348} & $\mathbf{+6.87\%}$\\
+   \bottomrule
+  \end{tabular}
+\end{table}
+
+\subsection{消融实验}
+消融结果以相对变化的形式给出, 见表~\ref{tab:ablation}, 避免与主表的绝对数值混淆.
+
+\begin{table}[htbp]
+  \centering
+  \caption{消融实验 (NDCG@10 相对完整模型的变化)}
+  \label{tab:ablation}
+  \small
+  \setlength{\tabcolsep}{3pt}
+  \begin{tabular}{lc}
+   \toprule
+   移除或替换的内容 & 变化\\
+   \midrule
+   \multicolumn{2}{l}{(A) 特征组}\\
+   召回分数 (4 个) & $-0.88\%$\\
+   交叉特征 (3 个) & $+1.52\%$\\
+   商品侧特征 (8 个) & $0.00\%$\\
+   召回元信息 (2 个) & $+5.18\%$\\
+   用户侧特征 (3 个) & $+2.65\%$\\
+   \midrule
+   \multicolumn{2}{l}{(B) 召回路径}\\
+   去掉热门 & $-1.52\%$\\
+   去掉内容 & $-1.01\%$\\
+   去掉 ItemCF & $-0.38\%$\\
+   去掉 BPR & $+1.39\%$\\
+   仅保留热门召回 & $-4.42\%$\\
+   仅保留 BPR 召回 & $-5.18\%$\\
+   仅保留内容召回 & $-17.55\%$\\
+   \bottomrule
+  \end{tabular}
+\end{table}
+
+两个结论. 第一, \textbf{多路融合始终必要}: 任何单路召回直接排序都明显劣于融合后排序. 第二, \textbf{各组件的相对重要性高度依赖数据分布}: 在重尾分布下 BPR 是绝对主力 (去掉后下降 10.32\%), 在轻尾分布下四路趋于均衡, 甚至 BPR 变为冗余. 值得注意的是, 召回元信息与用户侧特征在轻尾数据上移除后指标反而上升, 说明这两组特征在流行度被削平后引入了噪声. 这提示不能把某个数据集上的最佳组合当作普适结论.
+
+\subsection{覆盖率诊断与一次自我纠错}
+\label{sec:coverage}
+初版数据上, 推荐覆盖率@10 仅 0.0661 (2,314 个商品中只有 153 个被推荐过), 基尼系数 0.9754, 且热门分数字段的 gain 是第二名的 7 倍. 初始判断是排序模型过度依赖热门特征, 据此实现了 MMR 多样性重排.
+
+结果几乎无效: 付出 9.56\% 的 NDCG 代价, 覆盖率仅从 6.61\% 升到 7.56\%, 长尾曝光率始终停在 0.001. 这次失败促使我们做分层诊断, 结论推翻了原判断:
+
+\begin{itemize}
+\item 候选池已覆盖 99.5\% 的商品, 长尾本就在候选里;
+\item ItemCF 与内容召回的长尾占比分别为 50.8\% 与 49.9\%, 长尾供给充足;
+\item 但真实兴趣 (正样本) 中长尾仅占 19.6\%;
+\item 强制只推长尾时召回率仅 0.0082, 而完整推荐为 0.1500.
+\end{itemize}
+
+即覆盖率低\textbf{不是排序层的缺陷, 而是数据分布的真实反映}: 用户兴趣本身高度集中, MMR 无法凭空制造对冷门商品的兴趣. 根因在数据生成阶段, 流行度采样的 Pareto 形状参数 1.8 过重尾, 且品类偏好加成系数 6.0 进一步放大头部.
+
+据此做了数据层修正, 见表~\ref{tab:fix}: Pareto 形状参数从 1.8 调到 3.2, 偏好加成从 6.0 降到 3.2, 保底权重从 0.4 升到 0.8.
+
+\begin{table}[htbp]
+  \centering
+  \caption{数据层修正前后的关键指标}
+  \label{tab:fix}
+  \small
+  \setlength{\tabcolsep}{3pt}
+  \begin{tabular}{lccc}
+   \toprule
+   指标 & 初版 & 修正版 & 变化\\
+   \midrule
+   覆盖率@10 & 0.0661 & \textbf{0.1849} & $+180\%$\\
+   Top5 特征 gain 占比 & 84.7\% & 51.2\% & 更均衡\\
+   被交互商品占比 & 部分 & 100\% & 无死角\\
+   整体点击率 & 9.6\% & 7.6\% & 更真实\\
+   位置偏差单调性 & 保持 & 保持 & --\\
+   \bottomrule
+  \end{tabular}
+\end{table}
+
+关键在于\textbf{覆盖率的提升没有牺牲精度}: 修正后排序器相对 BPR 仍提升 39.0\%. 这一轮迭代的方法论意义大于指标本身, 看到 bad case 不应直接改模型, 必须先区分模型没排好与数据本就如此.
+
+\section{系统实现与工程改进}
+\subsection{双通道集成与三级降级}
+模型以两种通道接入业务系统. 通道一为离线批打分: 训练完成后把每个商品的 P10 到 P90 区间与 SHAP 解释写入定价建议表, 把每个用户的 TopN 结果写入推荐结果表, 后端直接查表, 跨语言延迟为零, 推理服务挂掉也不受影响. 通道二为在线推理: FastAPI 服务对发布页的实时预测请求给出结果, 单次推理实测 2.43 ms.
+
+后端以 300 ms 超时, 连续 3 次失败熔断, 30 s 冷却, 规则法兜底构成三级降级链. 实测强制杀掉推理进程后, 定价接口自动返回规则法结果 (14 ms), 首页推荐改走离线表, 相似商品降级为同品类, 业务完全可用; 服务恢复后熔断自动闭合.
+
+\subsection{工程缺陷修复}
+在联调与验收阶段共定位并修复 5 个工程缺陷, 按发现方式记录如下.
+
+\begin{itemize}
+\item \textbf{推荐覆盖率仅 0.066}. 由消融实验发现, 分层诊断定位到数据层原因, 调整流行度采样参数后覆盖率升到 0.185.
+\item \textbf{训练与在线推理的特征偏斜}. 编写一致性验证脚本发现, 解决方案是持久化 TF-IDF 词表与列顺序, 在线加载同一套, 预测相对误差从 4.60\% 降到 0.77\%.
+\item \textbf{one-hot 列集合依赖测试集}. 代码审查发现, 改为仅用训练集确定列集合, 消除了潜在泄漏.
+\item \textbf{商品细标签在线缺失}. 由逐特征误差定位发现, 服务端改由标题关键词推导标签, 偏斜进一步下降.
+\item \textbf{重启后首个请求超时降级}. 验收测试发现, 首请求 324 ms 超过 300 ms 阈值, 定位为客户端连接惰性初始化后增加启动预热, 首请求降到 29 ms.
+\end{itemize}
+
+最后一项尤其容易误判. 直觉会怀疑 Python 侧冷启动, 但实测 Python 侧冷启动仅 8.1 ms, 稳态 0.47 ms, 真正的瓶颈在 Java 侧客户端的连接池, 域名解析与握手都在首次请求时才发生. 若不修复, 每次重启后第一位用户都会拿到降级结果.
+
+\subsection{系统实测}
+在线推理延迟 2.43 ms, 后端超时阈值 300 ms, 余量充足; 降级路径响应 14 ms; 端到端链路全部打通, 数据库中写入 2,310 条定价建议与 299,340 条推荐结果.
+
+\section{局限性与未来工作}
+本文的结论受三点限制. 第一, 数据为合成数据, 虽通过 5 项合理性检验, 但绝对指标不应外推; 真实的开学季促销, 地域差异与突发事件均未建模. 第二, 在线评估在模拟环境中完成, 只验证了链路正确性, 不代表真实业务收益. 第三, 推荐覆盖率 0.1849 经分层诊断确认主要受数据分布制约, 进一步提升需要业务侧的探索流量策略, 而非纯算法可解.
+
+后续工作有三个方向: 用真实成交记录做小样本对照, 检验模型的排序能力是否成立; 引入商品图片的视觉特征 (用预训练卷积网络提取嵌入), 弥补当前只用图片数量作代理的不足; 用序列模型建模行为序列, 并同时优化点击与成交两个目标.
+
+\section{结论}
+本文在一个真实的校园二手交易平台上完成了从数据构建, 特征工程, 模型训练到系统落地的完整闭环. 主要结果与发现如下.
+
+\begin{enumerate}
+\item 定价: LightGBM 相对最强规则基线 MAE 下降 54.9\%, 并通过 Split Conformal 把 80\% 区间的覆盖率偏差从 27.4\% 降到 1.2\%.
+\item 推荐: 两阶段架构的 NDCG@10 相对 BPR 单路提升 39.0\%, 相对热门基线提升 131.5\%.
+\item 负结果一: 分位数回归在本数据上系统性欠离散, 根因是不同分位水平的收敛速度差异与正则化收缩, 而非异方差.
+\item 负结果二: NCF 与 DeepFM 未超过矩阵分解与 GBDT, 且慢 3 到 9 倍, 中小规模表格型推荐不应盲从深度模型.
+\item 负结果三: 覆盖率问题最初被误判为模型缺陷, MMR 重排几乎无效; 分层诊断后定位到数据分布, 修正数据生成参数使覆盖率提升 180\% 且未牺牲精度.
+\item 工程: 双通道集成与三级降级使系统在推理服务宕机时仍完全可用, 并通过一致性验证脚本消除了训练与在线推理的特征偏斜.
+\end{enumerate}
+
+\begin{thebibliography}{99}
+\bibitem{c1} G. Ke, Q. Meng, T. Finley, et al., ``LightGBM: A highly efficient gradient boosting decision tree,'' in \emph{Advances in Neural Information Processing Systems}, 2017, pp. 3146--3154.
+\bibitem{c2} V. Vovk, A. Gammerman, and G. Shafer, \emph{Algorithmic Learning in a Random World}. New York: Springer, 2005.
+\bibitem{c3} J. Lei, M. G'Sell, A. Rinaldo, R. J. Tibshirani, and L. Wasserman, ``Distribution-free predictive inference for regression,'' \emph{Journal of the American Statistical Association}, vol. 113, no. 523, pp. 1094--1111, 2018.
+\bibitem{c4} S. Rendle, C. Freudenthaler, Z. Gantner, and L. Schmidt-Thieme, ``BPR: Bayesian personalized ranking from implicit feedback,'' in \emph{Proc. UAI}, 2009, pp. 452--461.
+\bibitem{c5} C. J. C. Burges, ``From RankNet to LambdaRank to LambdaMART: An overview,'' Microsoft Research, Tech. Rep. MSR-TR-2010-82, 2010.
+\bibitem{c6} X. He, L. Liao, H. Zhang, L. Nie, X. Hu, and T.-S. Chua, ``Neural collaborative filtering,'' in \emph{Proc. WWW}, 2017, pp. 173--182.
+\bibitem{c7} H. Guo, R. Tang, Y. Ye, Z. Li, and X. He, ``DeepFM: A factorization-machine based neural network for CTR prediction,'' in \emph{Proc. IJCAI}, 2017, pp. 1725--1731.
+\bibitem{c8} T. Joachims, A. Swaminathan, and T. Schnabel, ``Unbiased learning-to-rank with biased feedback,'' in \emph{Proc. WSDM}, 2017, pp. 781--789.
+\bibitem{c9} S. M. Lundberg and S.-I. Lee, ``A unified approach to interpreting model predictions,'' in \emph{Advances in Neural Information Processing Systems}, 2017, pp. 4765--4774.
+\bibitem{c10} B. Sarwar, G. Karypis, J. Konstan, and J. Riedl, ``Item-based collaborative filtering recommendation algorithms,'' in \emph{Proc. WWW}, 2001, pp. 285--295.
+\end{thebibliography}
+\end{document}

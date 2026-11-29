@@ -59,6 +59,24 @@ __pycache__/
 ml/data/raw/
 ml/data/interim/
 ml/data/processed/
+ml/data/backup/
+
+# --- V2-2 图像数据：个人自拍与网图原图不入库（隐私 + 体积）---
+# 标注 CSV / 候选 URL 清单 / 筛选页保留（ml/data/images/ 下的小文本文件）
+ml/data/images/self/
+ml/data/images/self_sheet.jpg
+ml/data/images/contact_sheet.jpg
+ml/data/images/raw/
+ml/data/images/web2/raw/
+ml/data/images/web2/contact_sheet.jpg
+ml/data/torch_cache/
+
+# --- LaTeX 构建产物（PDF/日志含个人信息，不提交）---
+docs/ml-report-build/*.aux
+docs/ml-report-build/*.log
+docs/ml-report-build/*.pdf
+docs/ml-report-build/*.zip
+docs/ml-report-build/check_p1-1.png
 
 # --- 模型产物与实验结果（约 320 MB）---
 # 由 models/ 下的训练脚本产出；实验指标已汇总进 docs/实验报告

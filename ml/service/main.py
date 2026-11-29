@@ -43,6 +43,15 @@ from config import ARTIFACTS, DATA_PROCESSED  # noqa: E402
 PRICING_DIR = ARTIFACTS / "pricing"
 RECSYS_DIR = ARTIFACTS / "recsys"
 
+# ---- 成交概率模型（V2-1 决策层）----
+if str(ML_ROOT / "models" / "pricing") not in sys.path:
+    sys.path.insert(0, str(ML_ROOT / "models" / "pricing"))
+try:
+    from sell_prob import decide as decision_price  # noqa: E402
+except Exception as _e:  # 决策层缺失不影响基础定价
+    decision_price = None
+    print(f"决策层导入失败（定价仍可用）: {_e}")
+
 STATE: dict = {}
 
 
@@ -93,6 +102,19 @@ def load_models() -> dict:
     except Exception as e:
         st["items"] = None
         st["errors"].append(f"商品数据加载失败: {e}")
+
+    # ---- 成交概率与决策层 ----
+    try:
+        f = _latest("sell_prob_*.pkl", PRICING_DIR)
+        if f:
+            with open(f, "rb") as fh:
+                st["sell"] = pickle.load(fh)
+        else:
+            st["sell"] = None
+            st["errors"].append("sell_prob 模型缺失，价格决策降级为仅建议价")
+    except Exception as e:
+        st["sell"] = None
+        st["errors"].append(f"sell_prob 加载失败: {e}")
 
     # ---- 推荐模型 ----
     try:
@@ -155,6 +177,10 @@ async def lifespan(app: FastAPI):
                 cf["model"].predict(X)
                 # 同时预热解释路径
                 infer_item_tag(req.title)
+                # 预热决策层（首次构建市场矩阵有惰性开销）
+                if decision_price is not None and STATE.get("sell") is not None:
+                    p50_w = max(float(np.expm1(cf["model"].predict(X)[0])), 0.01)
+                    decision_price(STATE["sell"], _decision_item(req), p50_w)
         print(f"预热完成，耗时 {(time.perf_counter()-t0)*1000:.1f} ms")
 
         # 预热后做一次基准测量，便于运维判断
@@ -354,6 +380,23 @@ def build_price_features(req: PriceRequest) -> np.ndarray:
     return x[:n_expected].reshape(1, -1)
 
 
+def _decision_item(req: PriceRequest) -> dict:
+    """把请求转成决策层需要的商品特征（缺失的商品侧属性用中性值）。"""
+    return {
+        "category_id": req.category_id,
+        "original_price": req.original_price,
+        "condition_rank": req.condition_rank,
+        "use_months": req.use_months,
+        "has_accessory": req.has_accessory,
+        "brand_known": req.brand_known,
+        "seller_credit": req.seller_credit,
+        "image_count": req.image_count,
+        "publish_month": req.publish_month,
+        "title_len": len(req.title or ""),
+        "desc_len": len(req.description or ""),
+    }
+
+
 # ------------------------------------------------------------------ 接口
 @app.get("/health")
 def health():
@@ -361,6 +404,7 @@ def health():
         "status": "ok" if not STATE.get("errors") else "degraded",
         "components": {
             "pricing": STATE.get("conformal") is not None,
+            "sell_prob": STATE.get("sell") is not None,
             "ranker": STATE.get("ranker") is not None,
             "recall": STATE.get("recall") is not None,
             "feature_schema": STATE.get("feature_schema") is not None,
@@ -399,6 +443,15 @@ def predict_price(req: PriceRequest):
     out["p25"] = out["p50_lo"]
     out["p75"] = out["p50_hi"]
     out["p90"] = out["p80_hi"]
+
+    # ---- 决策层：价格带内收益/成交权衡 ----
+    sp = STATE.get("sell")
+    if decision_price is not None and sp is not None:
+        try:
+            out["decision"] = decision_price(sp, _decision_item(req), p50)
+        except Exception as e:
+            out["decision_error"] = str(e)
+
     out["latency_ms"] = round((time.perf_counter() - t0) * 1000, 2)
 
     # 合理性诊断

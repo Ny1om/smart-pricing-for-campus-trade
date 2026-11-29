@@ -1,0 +1,40 @@
+{
+ "ok": 27,
+ "bad": [
+  {
+   "key": "r04",
+   "url": "http://pics.app.jmbbs.com/front2_0_Fop5Aq0hqmxDVMombeqs2CQsQHiA.1632306370.jpg",
+   "err": "HTTP Error 502: Bad Gateway"
+  },
+  {
+   "key": "r08",
+   "url": "http://img9.doubanio.com/view/group_topic/l/public/p613035564.jpg",
+   "err": "cannot identify image file <_io.BytesIO object at 0x0000023E983DBF60>"
+  },
+  {
+   "key": "r13",
+   "url": "http://miaobi-lite.bj.bcebos.com/miaobi/5mao/b%276ZuF6ams5ZOI5ZCJ5LuW5oCO5LmI5qC3XzE3Mjc0NjQ1MzYuMTc0MzAxOQ%3D%3D%27/0.png",
+   "err": "HTTP Error 403: Forbidden"
+  },
+  {
+   "key": "r19",
+   "url": "http://miaobi-lite.bj.bcebos.com/miaobi/5mao/b%275Zyo5a6/6IiN5pma5LiK5Y%2Bv5Lul55So55qE54GvXzE3Mjk0ODI0MDMuMjQxNDM1Mw%3D%3D%27/0.png",
+   "err": "HTTP Error 403: Forbidden"
+  },
+  {
+   "key": "r20",
+   "url": "http://miaobi-lite.bj.bcebos.com/miaobi/5mao/b%27LV8xNzMyMTczMDg5Ljc0NzQ3Mg%3D%3D%27/0.png",
+   "err": "HTTP Error 403: Forbidden"
+  },
+  {
+   "key": "r28",
+   "url": "http://miaobi-lite.bj.bcebos.com/miaobi/5mao/b%276Z%2B26Z%2BzdDkxMOaAjuS5iOmJtOWIq%2Becn%2BWBh18xNzMwMDM2NDI0LjQxMjU0NjY%3D%27/0.png",
+   "err": "HTTP Error 403: Forbidden"
+  },
+  {
+   "key": "r29",
+   "url": "http://miaobi-lite.bj.bcebos.com/miaobi/5mao/b%27YmVhdHMgc3R1ZGlvM18xNzMyMTg2MTE5Ljc5NDk2NQ%3D%3D%27/0.png",
+   "err": "HTTP Error 403: Forbidden"
+  }
+ ]
+}

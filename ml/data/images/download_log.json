@@ -1,0 +1,50 @@
+{
+ "ok": 52,
+ "bad": [
+  {
+   "key": "l3",
+   "url": "http://miaobi-lite.bj.bcebos.com/miaobi/5mao/b%275oOg5pmuKGhwKSBwYXZpbGlvbiAxNC1laDEwMzR0dSAxNOWvuOeslOiusOacrOeUteiEkV8xNzM0NDc0MTU1LjA2NjA1Ng%3D%3D%27/0.png",
+   "err": "HTTP Error 403: Forbidden"
+  },
+  {
+   "key": "p3",
+   "url": "http://miaobi-lite.bj.bcebos.com/miaobi/5mao/b%276Iu55p6cMTNwbV8xNzM1Mzc2MDU2LjIzMzU3MQ%3D%3D%27/0.png",
+   "err": "HTTP Error 403: Forbidden"
+  },
+  {
+   "key": "d4",
+   "url": "http://safe-img.xhscdn.com/bw1/4725d8b1-ca4c-4d81-a9e8-79ca046af5a2?imageView2/2/w/1080/format/jpg",
+   "err": "HTTP Error 404: Not Found"
+  },
+  {
+   "key": "s1",
+   "url": "http://miaobi-lite.bj.bcebos.com/miaobi/5mao/b%276aOO5YqoOTAwMGk1dea1i%2BivhF8xNzMxNzQ4OTgzLjIzODQ0MTU%3D%27/0.png",
+   "err": "HTTP Error 403: Forbidden"
+  },
+  {
+   "key": "s3",
+   "url": "http://miaobi-lite.cdn.bcebos.com/miaobi/5mao/b%2757695q%2Bb55CD5ouN5bCk5bC85YWL5pavXzE3MzU5MzczMDYuNTI5NjU2Ng%3D%3D%27/0.png",
+   "err": "HTTP Error 403: Forbidden"
+  },
+  {
+   "key": "s4",
+   "url": "http://miaobi-lite.bj.bcebos.com/miaobi/5mao/b%275bCk5bC85YWL5pavbXA4OOW9k%2BW5tOS7t%2BagvF8xNzMzNDQ4NTM1LjM4MTU2N18xNzMzNDQ4NTM1Ljk3MTM2MzNfMTczMzQ0ODUzNi42MTk2ODQ3XzE3MzM0NDg1MzcuMDEzNDc4XzE3MzM0NDg1MzcuOTI0MzI5NV8xNzMzNDQ4NTM4Ljg2OTU2OQ%3D%3D%27/5.png",
+   "err": "HTTP Error 403: Forbidden"
+  },
+  {
+   "key": "a8",
+   "url": "http://5b0988e595225.cdn.sohucs.com/images/20181101/471ef9cc44664297a9b65c026fe23d43.jpeg",
+   "err": "too small 133x200"
+  },
+  {
+   "key": "d8",
+   "url": "http://safe-img.xhscdn.com/bw1/f10a72df-d948-441f-880a-29bbda4bfca5?imageView2/2/w/1080/format/jpg",
+   "err": "HTTP Error 404: Not Found"
+  },
+  {
+   "key": "s12",
+   "url": "http://img.cnnb.com/data/attachment/forum/201902/17/162352sflggl2i6n2zi46j.jpg",
+   "err": "HTTP Error 404: Not Found"
+  }
+ ]
+}

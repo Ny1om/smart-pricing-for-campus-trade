@@ -89,6 +89,26 @@
 
 ### 3.2 启动步骤
 
+#### 步骤 0：生成本地配置文件（必做，否则后端启动直接失败）
+
+仓库里只有模板 `application-example.yml`，真实的 `application.yml` 因含密码被 `.gitignore` 排除，
+**不会随代码一起克隆下来**。所以每个人第一次跑都要自己生成一份：
+
+```bash
+cd campus-trade-backend/src/main/resources
+copy application-example.yml application.yml     # Mac/Linux: cp application-example.yml application.yml
+```
+
+然后按自己的环境改两处（其余可保持默认）：
+
+- `spring.datasource.username` / `spring.datasource.password`：你自己的 MySQL 账号密码
+- `jwt.secret`：任意长随机串
+
+> 忘了这一步的典型报错（容易误判成"代码有问题"）：
+> `Could not resolve placeholder 'jwt.secret' in value "${jwt.secret}"`，
+> 堆栈落在 `ConstructorResolver.createArgumentArray` → `JwtUtils`。
+> 这是**配置缺失**，不是智能定价模块的问题。
+
 #### 步骤 1：启动 MySQL
 
 ```bash

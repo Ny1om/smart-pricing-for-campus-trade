@@ -1,0 +1,57 @@
+<!doctype html><meta charset='utf-8'><title>图片标注复核</title>
+<style>body{font-family:sans-serif;margin:20px} .grid{display:grid;
+grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px}
+figure{margin:0;border:1px solid #ddd;padding:6px;border-radius:6px}
+img{width:100%;height:180px;object-fit:cover}
+figcaption{font-size:12px;line-height:1.5;margin-top:4px}</style>
+<h2>候选图片复核（45 张，直接编辑 labels.csv 改标签）</h2><div class='grid'>
+<p><b>全新/几乎全新</b>：7 张</p>
+<p><b>九成新</b>：19 张</p>
+<p><b>八成新</b>：13 张</p>
+<p><b>七成及以下</b>：6 张</p>
+<figure><img src='raw/b1.jpg'><figcaption><b>b1</b> · 类1 书籍教材 · 成色2 九成新<br>二手 场论 教材</figcaption></figure>
+<figure><img src='raw/b2.jpg'><figcaption><b>b2</b> · 类1 书籍教材 · 成色3 八成新<br>小学语文第六册 二手课本</figcaption></figure>
+<figure><img src='raw/b4.jpg'><figcaption><b>b4</b> · 类1 书籍教材 · 成色2 九成新<br>山居笔记 旧书</figcaption></figure>
+<figure><img src='raw/b6.jpg'><figcaption><b>b6</b> · 类1 书籍教材 · 成色1 全新/几乎全新<br>博物课 四册 全新塑封</figcaption></figure>
+<figure><img src='raw/b7.jpg'><figcaption><b>b7</b> · 类1 书籍教材 · 成色1 全新/几乎全新<br>四大名著 全新塑封</figcaption></figure>
+<figure><img src='raw/l1.jpg'><figcaption><b>l1</b> · 类2 电子产品 · 成色2 九成新<br>ThinkBook 14 二手笔记本</figcaption></figure>
+<figure><img src='raw/l2.jpg'><figcaption><b>l2</b> · 类2 电子产品 · 成色3 八成新<br>笔记本底壳划痕</figcaption></figure>
+<figure><img src='raw/p2.jpg'><figcaption><b>p2</b> · 类2 电子产品 · 成色2 九成新<br>OPPO A55 二手手机</figcaption></figure>
+<figure><img src='raw/d1.jpg'><figcaption><b>d1</b> · 类3 生活用品 · 成色3 八成新<br>闲置台灯 转让</figcaption></figure>
+<figure><img src='raw/d2.jpg'><figcaption><b>d2</b> · 类3 生活用品 · 成色3 八成新<br>转让闲置台灯</figcaption></figure>
+<figure><img src='raw/d5.jpg'><figcaption><b>d5</b> · 类3 生活用品 · 成色4 七成及以下<br>用了七年的保温杯</figcaption></figure>
+<figure><img src='raw/d6.jpg'><figcaption><b>d6</b> · 类3 生活用品 · 成色1 全新/几乎全新<br>日本保温杯 新</figcaption></figure>
+<figure><img src='raw/d7.jpg'><figcaption><b>d7</b> · 类3 生活用品 · 成色2 九成新<br>保温杯 收藏</figcaption></figure>
+<figure><img src='raw/s5.jpg'><figcaption><b>s5</b> · 类4 运动器材 · 成色3 八成新<br>旧篮球</figcaption></figure>
+<figure><img src='raw/s6.jpg'><figcaption><b>s6</b> · 类4 运动器材 · 成色3 八成新<br>用旧的篮球</figcaption></figure>
+<figure><img src='raw/s7.jpg'><figcaption><b>s7</b> · 类4 运动器材 · 成色3 八成新<br>篮球特写</figcaption></figure>
+<figure><img src='raw/s8.jpg'><figcaption><b>s8</b> · 类4 运动器材 · 成色4 七成及以下<br>废弃篮球</figcaption></figure>
+<figure><img src='raw/s9.jpg'><figcaption><b>s9</b> · 类4 运动器材 · 成色3 八成新<br>篮球 使用痕迹</figcaption></figure>
+<figure><img src='raw/a1.jpg'><figcaption><b>a1</b> · 类5 衣物鞋帽 · 成色2 九成新<br>二手运动鞋</figcaption></figure>
+<figure><img src='raw/a2.jpg'><figcaption><b>a2</b> · 类5 衣物鞋帽 · 成色2 九成新<br>耐克篮球鞋 二手</figcaption></figure>
+<figure><img src='raw/a3.jpg'><figcaption><b>a3</b> · 类5 衣物鞋帽 · 成色3 八成新<br>羽毛球鞋 九成新</figcaption></figure>
+<figure><img src='raw/a4.jpg'><figcaption><b>a4</b> · 类5 衣物鞋帽 · 成色2 九成新<br>New Balance 990 二手</figcaption></figure>
+<figure><img src='raw/a5.jpg'><figcaption><b>a5</b> · 类5 衣物鞋帽 · 成色2 九成新<br>彪马足球鞋 二手</figcaption></figure>
+<figure><img src='raw/a6.jpg'><figcaption><b>a6</b> · 类5 衣物鞋帽 · 成色4 七成及以下<br>穿旧的匡威帆布鞋</figcaption></figure>
+<figure><img src='raw/a7.jpg'><figcaption><b>a7</b> · 类5 衣物鞋帽 · 成色4 七成及以下<br>万斯帆布鞋 穿旧</figcaption></figure>
+<figure><img src='raw/o1.jpg'><figcaption><b>o1</b> · 类6 其他 · 成色3 八成新<br>老款自行车 出售</figcaption></figure>
+<figure><img src='raw/o2.jpg'><figcaption><b>o2</b> · 类6 其他 · 成色4 七成及以下<br>旧自行车 闲置</figcaption></figure>
+<figure><img src='raw/o3.jpg'><figcaption><b>o3</b> · 类6 其他 · 成色3 八成新<br>山地自行车 转让</figcaption></figure>
+<figure><img src='raw/o4.jpg'><figcaption><b>o4</b> · 类6 其他 · 成色3 八成新<br>二手自行车 出售</figcaption></figure>
+<figure><img src='raw/o5.jpg'><figcaption><b>o5</b> · 类6 其他 · 成色2 九成新<br>闲置吉他</figcaption></figure>
+<figure><img src='raw/o6.jpg'><figcaption><b>o6</b> · 类6 其他 · 成色2 九成新<br>二手吉他</figcaption></figure>
+<figure><img src='raw/o7.jpg'><figcaption><b>o7</b> · 类6 其他 · 成色2 九成新<br>雅马哈 FGX5 二手吉他</figcaption></figure>
+<figure><img src='raw/o8.jpg'><figcaption><b>o8</b> · 类6 其他 · 成色2 九成新<br>个人闲置吉他</figcaption></figure>
+<figure><img src='raw/d9.jpg'><figcaption><b>d9</b> · 类3 生活用品 · 成色1 全新/几乎全新<br>拍拍灯 全新未拆封</figcaption></figure>
+<figure><img src='raw/d10.jpg'><figcaption><b>d10</b> · 类3 生活用品 · 成色2 九成新<br>可折叠台灯</figcaption></figure>
+<figure><img src='raw/s10.jpg'><figcaption><b>s10</b> · 类4 运动器材 · 成色1 全新/几乎全新<br>勇士城市版篮球 全新</figcaption></figure>
+<figure><img src='raw/s11.jpg'><figcaption><b>s11</b> · 类5 衣物鞋帽 · 成色1 全新/几乎全新<br>篮球 全新未拆封</figcaption></figure>
+<figure><img src='raw/s13.jpg'><figcaption><b>s13</b> · 类4 运动器材 · 成色4 七成及以下<br>航空牌老羽毛球拍</figcaption></figure>
+<figure><img src='raw/s15.jpg'><figcaption><b>s15</b> · 类4 运动器材 · 成色2 九成新<br>朗宁羽毛球拍</figcaption></figure>
+<figure><img src='raw/a9.jpg'><figcaption><b>a9</b> · 类5 衣物鞋帽 · 成色1 全新/几乎全新<br>帆布鞋 全新未穿</figcaption></figure>
+<figure><img src='raw/a10.jpg'><figcaption><b>a10</b> · 类5 衣物鞋帽 · 成色2 九成新<br>匡威帆布鞋 新</figcaption></figure>
+<figure><img src='raw/p5.jpg'><figcaption><b>p5</b> · 类2 电子产品 · 成色2 九成新<br>二手手机 洛阳</figcaption></figure>
+<figure><img src='raw/p6.jpg'><figcaption><b>p6</b> · 类2 电子产品 · 成色3 八成新<br>iPhone 7 二手</figcaption></figure>
+<figure><img src='raw/l4.jpg'><figcaption><b>l4</b> · 类2 电子产品 · 成色2 九成新<br>戴尔笔记本 9成新</figcaption></figure>
+<figure><img src='raw/l5.jpg'><figcaption><b>l5</b> · 类2 电子产品 · 成色2 九成新<br>英特尔笔记本 9成新</figcaption></figure>
+</div>

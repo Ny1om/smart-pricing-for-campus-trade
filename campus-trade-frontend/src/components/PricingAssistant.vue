@@ -66,6 +66,28 @@
         </div>
       </div>
 
+      <!-- 决策价：收益/成交权衡 -->
+      <div v-if="result.decision" class="pa-decision">
+        <div class="pa-decision-head">
+          <span class="pa-decision-label">收益优先价</span>
+          <span class="pa-decision-price">¥{{ fmt(result.decision.optimalPrice) }}</span>
+          <el-button size="small" type="primary" plain
+                     @click="applyPrice(result.decision.optimalPrice)">采用</el-button>
+        </div>
+        <div class="pa-decision-meta">
+          30 天成交概率 <b>{{ pct(result.decision.saleProb30d) }}</b>
+          （建议价处 {{ pct(result.decision.saleProbAtFair) }}）
+          · 期望收益 <b>{{ signed(result.decision.revenueLiftPct) }}</b>
+        </div>
+        <div class="pa-decision-fast">
+          <span>快速出手价 ¥{{ fmt(result.decision.fastSellPrice) }}
+            （30 天成交 {{ pct(result.decision.saleProbAtFast) }}）</span>
+          <el-button size="small" text type="primary"
+                     @click="applyPrice(result.decision.fastSellPrice)">采用</el-button>
+        </div>
+        <p class="pa-decision-note">{{ result.decision.note }}</p>
+      </div>
+
       <!-- 一键采用 -->
       <div class="pa-actions">
         <el-button type="primary" size="small" @click="applyPrice(result.p50)">
@@ -193,6 +215,17 @@ function impactText(f) {
   if (f.direction === '持平' || p === 0) return '持平'
   const sign = p > 0 ? '+' : ''
   return `${sign}${p}%`
+}
+
+function pct(v) {
+  if (v === null || v === undefined) return '--'
+  return (Number(v) * 100).toFixed(1) + '%'
+}
+
+function signed(v) {
+  if (v === null || v === undefined) return '--'
+  const n = Number(v)
+  return `${n > 0 ? '+' : ''}${n.toFixed(1)}%`
 }
 </script>
 
@@ -346,6 +379,50 @@ function impactText(f) {
 .pa-factor-impact.up { color: #e6534f; }
 .pa-factor-impact.down { color: #2e9e6b; }
 .pa-factor-impact.flat { color: #a8b2c1; }
+
+/* ---- 决策价 ---- */
+.pa-decision {
+  background: rgba(255,255,255,0.72);
+  border-radius: 8px;
+  padding: 12px 14px;
+}
+.pa-decision-head {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+.pa-decision-label {
+  font-size: 13px;
+  font-weight: 600;
+  color: #2c3e50;
+}
+.pa-decision-price {
+  font-size: 22px;
+  font-weight: 800;
+  color: #2b6cb0;
+  margin-right: auto;
+}
+.pa-decision-meta {
+  font-size: 12px;
+  color: #5a6b7f;
+  margin-top: 5px;
+  line-height: 1.7;
+}
+.pa-decision-meta b { color: #2c3e50; }
+.pa-decision-fast {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 4px;
+  font-size: 12px;
+  color: #5a6b7f;
+}
+.pa-decision-note {
+  margin: 6px 0 0;
+  font-size: 11.5px;
+  color: #8a97a8;
+  line-height: 1.6;
+}
 
 /* ---- 操作 ---- */
 .pa-actions { display: flex; gap: 8px; flex-wrap: wrap; }

@@ -37,6 +37,9 @@ from sklearn.linear_model import LogisticRegression
 
 from config import ARTIFACTS, DATA_INTERIM, RANDOM_SEED
 from features.build_recsys_data import RecSysData
+from evaluation.recsys_metrics import (
+    per_user_metrics, bootstrap_ci, bootstrap_coverage_ci, bootstrap_delta_ci,
+)
 
 RECSYS_DIR = ARTIFACTS / "recsys"
 
@@ -242,6 +245,7 @@ def main() -> None:
     # ---- 3. 三种模式训练 ----
     results = {}
     preds_store = {}
+    vectors = {}
 
     for mode, label in [("none", "无去偏（基线）"),
                         ("ips", "IPS 加权"),
@@ -330,6 +334,7 @@ def main() -> None:
             "权重方差": round(float(w_tr.var()), 4),
         }
         preds_store[label] = pred
+        vectors[label] = per_user_metrics(pred, gt_val, 10)
         print(f"    => NDCG@10={m['NDCG@10']}  Recall@10={m['Recall@10']}  "
               f"HitRate@10={m['HitRate@10']}  覆盖率={m['覆盖率']}")
 
@@ -364,6 +369,47 @@ def main() -> None:
     for label in ["IPS 加权", "Doubly Robust"]:
         d = (results[label]["NDCG@10"] - base) / base * 100
         print(f"    {label:20s} NDCG@10 {d:+.2f}%")
+
+    # ---- 5.5 Bootstrap 置信区间（用户级重采样）----
+    print("\n" + "=" * 74)
+    print("Bootstrap 置信区间（B=1000，95% 百分位区间）")
+    print("=" * 74)
+    base_label = "无去偏（基线）"
+    base_vec = vectors[base_label]
+    idx_map = {int(u): i for i, u in enumerate(base_vec["users"])}
+
+    for label, vec in vectors.items():
+        ci = {
+            "NDCG@10": bootstrap_ci(vec["ndcg"]),
+            "Recall@10": bootstrap_ci(vec["recall"]),
+            "HitRate@10": bootstrap_ci(vec["hit"]),
+            "覆盖率": bootstrap_coverage_ci(preds_store[label], data.n_items, 10),
+        }
+        results[label]["CI95"] = {
+            k: {"mean": round(v["mean"], 4), "lo": round(v["lo"], 4), "hi": round(v["hi"], 4)}
+            for k, v in ci.items()
+        }
+        print(f"  {label:14s} NDCG@10 {ci['NDCG@10']['mean']:.4f} "
+              f"[{ci['NDCG@10']['lo']:.4f}, {ci['NDCG@10']['hi']:.4f}]  "
+              f"覆盖率 {ci['覆盖率']['mean']:.4f} "
+              f"[{ci['覆盖率']['lo']:.4f}, {ci['覆盖率']['hi']:.4f}]")
+
+    # 配对 Bootstrap：策略 - 基线（同一用户重采样）
+    print("\n相对基线的配对差值（95% CI）：")
+    for label in ["IPS 加权", "Doubly Robust"]:
+        vec = vectors[label]
+        pos = np.array([idx_map[int(u)] for u in vec["users"]])
+        d = {m: bootstrap_delta_ci(vec[m], base_vec[m][pos])
+             for m in ("ndcg", "recall", "hit")}
+        results[label]["delta_vs_无去偏"] = {
+            m: {"delta": round(v["delta"], 4), "lo": round(v["lo"], 4),
+                "hi": round(v["hi"], 4), "p_le_0": round(v["p_boot_le_0"], 4)}
+            for m, v in d.items()
+        }
+        print(f"  {label:14s} dNDCG={d['ndcg']['delta']:+.4f} "
+              f"[{d['ndcg']['lo']:+.4f}, {d['ndcg']['hi']:+.4f}]  "
+              f"dRecall={d['recall']['delta']:+.4f} "
+              f"[{d['recall']['lo']:+.4f}, {d['recall']['hi']:+.4f}]")
 
     # ---- 6. 保存 ----
     version = datetime.now().strftime("%Y%m%d_%H%M%S")

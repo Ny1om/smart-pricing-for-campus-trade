@@ -1,0 +1,40 @@
+[
+  {"key": "r01", "cat": 4, "query": "二手 羽毛球拍 九成新 实拍", "suggested": 2, "title": "二手羽毛球拍 9成新 碳素一体", "url": "https://img14.360buyimg.com/pop/jfs/t1/555802/9/2849/44043/6ae06b60F7f907acf/00833203204ff766.jpg", "host": "img14.360buyimg.com"},
+  {"key": "r02", "cat": 4, "query": "二手 羽毛球拍 九成新 实拍", "suggested": 2, "title": "二手羽毛球拍 9成新 单拍", "url": "https://img14.360buyimg.com/pop/jfs/t1/553397/17/4836/42754/6ae06a77Fe9c83fdb/0083320320ad6573.jpg", "host": "img14.360buyimg.com"},
+  {"key": "r03", "cat": 4, "query": "二手 羽毛球拍 九成新 实拍", "suggested": 4, "title": "航空牌515 老球拍", "url": "http://gips0.baidu.com/it/u=3438909828,447451731&fm=3074&app=3074&f=JPEG", "host": "gips0.baidu.com"},
+  {"key": "r04", "cat": 4, "query": "二手 篮球 八成新 实拍", "suggested": 3, "title": "二手篮球 七八成新", "url": "http://pics.app.jmbbs.com/front2_0_Fop5Aq0hqmxDVMombeqs2CQsQHiA.1632306370.jpg", "host": "pics.app.jmbbs.com"},
+  {"key": "r05", "cat": 4, "query": "二手 篮球 八成新 实拍", "suggested": 3, "title": "济南二手文体用品", "url": "http://pic1.58cdn.com.cn/lbghy/hypost/n_v31a7440536d82470c8b90c91ac6f2a1c8.jpg", "host": "pic1.58cdn.com.cn"},
+  {"key": "r06", "cat": 4, "query": "二手 篮球 八成新 实拍", "suggested": 4, "title": "旧篮球 5元转让", "url": "http://p5.itc.cn/q_70/images03/20230412/3cf0bccd0d084962a11d6273a3beb672.jpeg", "host": "p5.itc.cn"},
+  {"key": "r07", "cat": 4, "query": "二手 网球拍 闲置 实拍", "suggested": 2, "title": "百宝力PD 半年旧拍", "url": "http://gips2.baidu.com/it/u=2135292140,3598345573&fm=3074&app=3074&f=JPEG", "host": "gips2.baidu.com"},
+  {"key": "r08", "cat": 4, "query": "二手 网球拍 闲置 实拍", "suggested": 2, "title": "威尔胜Burn 闲置球拍", "url": "http://img9.doubanio.com/view/group_topic/l/public/p613035564.jpg", "host": "img9.doubanio.com"},
+  {"key": "r09", "cat": 4, "query": "二手 网球拍 闲置 实拍", "suggested": 3, "title": "甩卖两把二手网球拍", "url": "http://sns-img-hw.xhscdn.com/7b3d0f70-1ba0-3a9c-739b-fe22a0f48941?imageView2/2/h/1600/format/webp", "host": "sns-img-hw.xhscdn.com"},
+  {"key": "r10", "cat": 4, "query": "二手 哑铃 健身器材 闲置 实拍", "suggested": 3, "title": "哑铃闲置转让", "url": "http://pic1.58cdn.com.cn/wuxian/794/n_v3ff79cd773682454094fef0f33cd395a9.jpg", "host": "pic1.58cdn.com.cn"},
+  {"key": "r11", "cat": 4, "query": "二手 哑铃 健身器材 闲置 实拍", "suggested": 1, "title": "全新澳瑞特健康礼包 哑铃两个", "url": "http://q5.itc.cn/q_70/images03/20250621/b03d31e2b9754e83acb5c42fe892f898.jpeg", "host": "q5.itc.cn"},
+  {"key": "r12", "cat": 4, "query": "二手 哑铃 健身器材 闲置 实拍", "suggested": 1, "title": "可调节哑铃 近乎全新", "url": "http://a.zdmimg.com/202510/08/68e658b05cf1d5093.jpg_e680.jpg", "host": "a.zdmimg.com"},
+
+  {"key": "r13", "cat": 6, "query": "二手 吉他 八成新 转让 实拍", "suggested": 3, "title": "雅马哈FG800 闲置吉他", "url": "http://miaobi-lite.bj.bcebos.com/miaobi/5mao/b%276ZuF6ams5ZOI5ZCJ5LuW5oCO5LmI5qC3XzE3Mjc0NjQ1MzYuMTc0MzAxOQ%3D%3D%27/0.png", "host": "miaobi-lite.bj.bcebos.com"},
+  {"key": "r14", "cat": 6, "query": "二手 吉他 八成新 转让 实拍", "suggested": 3, "title": "闲置吉他 八成新", "url": "http://pic1.58cdn.com.cn/wuxian/h5/n_v318ffd70cb47041ada5a61ec10e5dce84.jpg", "host": "pic1.58cdn.com.cn"},
+  {"key": "r15", "cat": 6, "query": "二手 吉他 八成新 转让 实拍", "suggested": 3, "title": "古典吉他转让", "url": "http://gips2.baidu.com/it/u=2497580805,1711227775&fm=3074&app=3074&f=JPEG?w=1440&h=1890&type=normal&func=", "host": "gips2.baidu.com"},
+  {"key": "r16", "cat": 6, "query": "二手 吉他 八成新 转让 实拍", "suggested": 4, "title": "闲置老吉他", "url": "http://pic1.58cdn.com.cn/wuxian/794/n_v32176ee23c96843dfa01ea32755fad9fd.jpg", "host": "pic1.58cdn.com.cn"},
+  {"key": "r17", "cat": 6, "query": "二手 吉他 八成新 转让 实拍", "suggested": 1, "title": "雅马哈F600 99新转让", "url": "http://gips3.baidu.com/it/u=1673192464,2843289724&fm=3074&app=3074&f=JPEG?w=1080&h=1410&type=normal&func=", "host": "gips3.baidu.com"},
+
+  {"key": "r18", "cat": 3, "query": "学生宿舍 台灯 二手 实拍", "suggested": 2, "title": "欧普台灯 宿舍用", "url": "http://gips1.baidu.com/it/u=1522062626,1743546804&fm=3074&app=3074&f=JPEG?w=1080&h=1410&type=normal&func=", "host": "gips1.baidu.com"},
+  {"key": "r19", "cat": 3, "query": "学生宿舍 台灯 二手 实拍", "suggested": 1, "title": "夹式LED台灯 宿舍", "url": "http://miaobi-lite.bj.bcebos.com/miaobi/5mao/b%275Zyo5a6/6IiN5pma5LiK5Y%2Bv5Lul55So55qE54GvXzE3Mjk0ODI0MDMuMjQxNDM1Mw%3D%3D%27/0.png", "host": "miaobi-lite.bj.bcebos.com"},
+  {"key": "r20", "cat": 3, "query": "二手 收纳箱 置物架 宿舍 闲置", "suggested": 2, "title": "宿舍多功能折叠收纳箱", "url": "http://miaobi-lite.bj.bcebos.com/miaobi/5mao/b%27LV8xNzMyMTczMDg5Ljc0NzQ3Mg%3D%3D%27/0.png", "host": "miaobi-lite.bj.bcebos.com"},
+  {"key": "r21", "cat": 3, "query": "二手 收纳箱 置物架 宿舍 闲置", "suggested": 1, "title": "床底收纳箱 全新", "url": "https://img.alicdn.com/imgextra/i2/2208261949102/O1CN01pBGE2IBHPXC65efg_!!4611686018427381422-0-item_pic.jpg", "host": "img.alicdn.com"},
+  {"key": "r22", "cat": 3, "query": "二手 收纳箱 置物架 宿舍 闲置", "suggested": 1, "title": "可移动书箱小推车 全新", "url": "http://img.alicdn.com/i3/2210667915423/O1CN01yWg31j1pvmfJPBpMq_!!2210667915423.jpg", "host": "img.alicdn.com"},
+  {"key": "r23", "cat": 3, "query": "二手 收纳箱 置物架 宿舍 闲置", "suggested": 2, "title": "寝室收纳箱 使用中", "url": "http://a.zdmimg.com/202509/05/68ba1f58171d1815.jpg_e1080.jpg", "host": "a.zdmimg.com"},
+
+  {"key": "r24", "cat": 5, "query": "二手 外套 九成新 实拍 转让", "suggested": 3, "title": "阜新二手服装", "url": "http://pic1.58cdn.com.cn/nowater/lbghy/sjt/pic/n_v3881e5656591e4216844c0aa001b6ced5.jpg", "host": "pic1.58cdn.com.cn"},
+  {"key": "r25", "cat": 5, "query": "二手 外套 九成新 实拍 转让", "suggested": 4, "title": "Mango外套 皮扣脱皮", "url": "http://img1.doubanio.com/view/group_topic/l/public/p641727938.jpg", "host": "img1.doubanio.com"},
+  {"key": "r26", "cat": 5, "query": "二手 外套 九成新 实拍 转让", "suggested": 2, "title": "南充二手服装", "url": "http://pic1.58cdn.com.cn/wuxian/h5/n_v31bce9cf09f524c658f97c3cac8269fd3.jpg", "host": "pic1.58cdn.com.cn"},
+
+  {"key": "r27", "cat": 2, "query": "全新 未拆封 蓝牙耳机 盒装", "suggested": 1, "title": "小米Buds5 全新未拆封", "url": "http://gips2.baidu.com/it/u=4108291387,3457635535&fm=3074&app=3074&f=JPEG", "host": "gips2.baidu.com"},
+  {"key": "r28", "cat": 2, "query": "全新 未拆封 蓝牙耳机 盒装", "suggested": 1, "title": "韶音T910 全新未拆封", "url": "http://miaobi-lite.bj.bcebos.com/miaobi/5mao/b%276Z%2B26Z%2BzdDkxMOaAjuS5iOmJtOWIq%2Becn%2BWBh18xNzMwMDM2NDI0LjQxMjU0NjY%3D%27/0.png", "host": "miaobi-lite.bj.bcebos.com"},
+  {"key": "r29", "cat": 2, "query": "全新 未拆封 蓝牙耳机 盒装", "suggested": 1, "title": "Beats Studio3 全新未拆封", "url": "http://miaobi-lite.bj.bcebos.com/miaobi/5mao/b%27YmVhdHMgc3R1ZGlvM18xNzMyMTg2MTE5Ljc5NDk2NQ%3D%3D%27/0.png", "host": "miaobi-lite.bj.bcebos.com"},
+  {"key": "r30", "cat": 4, "query": "二手 羽毛球拍 九成新 实拍", "suggested": 2, "title": "二手羽毛球拍 9成新 单拍NR", "url": "https://img14.360buyimg.com/pop/jfs/t1/529973/4/6261/117301/6ab4c269Fc7a82889/00834e64e6821229.jpg", "host": "img14.360buyimg.com"},
+  {"key": "r31", "cat": 4, "query": "二手 篮球 八成新 实拍", "suggested": 3, "title": "用过的斯伯丁篮球", "url": "http://qna.smzdm.com/202203/14/622f03a47eec63810.jpg_e680.jpg", "host": "qna.smzdm.com"},
+  {"key": "r32", "cat": 4, "query": "二手 网球拍 闲置 实拍", "suggested": 2, "title": "出闲置网球拍", "url": "http://ci.xiaohongshu.com/cf4f29e1-50a9-2dfb-27e0-87374a4527c3?imageView2/2/w/1080/format/jpg", "host": "ci.xiaohongshu.com"},
+  {"key": "r33", "cat": 2, "query": "全新 未拆封 蓝牙耳机 盒装", "suggested": 1, "title": "兰士顿耳夹式运动耳机 全新", "url": "http://q1.itc.cn/q_70/images01/20241021/743eba7580bc4ef8ad7e2ad068ca9fc4.jpeg", "host": "q1.itc.cn"},
+  {"key": "r34", "cat": 2, "query": "全新 未拆封 蓝牙耳机 盒装", "suggested": 1, "title": "TWS蓝牙耳机 新机打包", "url": "http://ci.xiaohongshu.com/99125df1-2788-f6fc-43af-ec56f1b8c7ad?imageView2/2/w/1080/format/jpg", "host": "ci.xiaohongshu.com"}
+]

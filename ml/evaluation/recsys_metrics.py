@@ -127,3 +127,97 @@ def novelty(all_recommendations: list[list[int]], item_popularity: dict[int, flo
             if p > 0:
                 scores.append(-np.log2(p))
     return round(float(np.mean(scores)), 4) if scores else 0.0
+
+
+# ------------------------------------------------------------------ Bootstrap
+def per_user_metrics(predictions: dict[int, list[int]],
+                     ground_truth: dict[int, set[int]], k: int = 10) -> dict[str, np.ndarray]:
+    """逐用户指标向量，供 Bootstrap 重采样使用（用户为独立样本）。"""
+    users = [u for u in predictions if u in ground_truth and ground_truth[u]]
+    return {
+        "users": np.array(users),
+        "ndcg": np.array([ndcg_at_k(predictions[u], ground_truth[u], k) for u in users]),
+        "recall": np.array([recall_at_k(predictions[u], ground_truth[u], k) for u in users]),
+        "hit": np.array([hit_rate_at_k(predictions[u], ground_truth[u], k) for u in users]),
+    }
+
+
+def bootstrap_ci(values: np.ndarray, n_boot: int = 1000, seed: int = 42,
+                 alpha: float = 0.05) -> dict:
+    """均值的百分位 Bootstrap 置信区间。"""
+    rng = np.random.default_rng(seed)
+    n = len(values)
+    means = np.empty(n_boot)
+    for b in range(n_boot):
+        means[b] = values[rng.integers(0, n, n)].mean()
+    return {"mean": float(values.mean()),
+            "lo": float(np.quantile(means, alpha / 2)),
+            "hi": float(np.quantile(means, 1 - alpha / 2))}
+
+
+def bootstrap_delta_ci(a: np.ndarray, b: np.ndarray, n_boot: int = 1000,
+                       seed: int = 42, alpha: float = 0.05) -> dict:
+    """配对 Bootstrap：同一批用户上 a-b 的均值差的置信区间。"""
+    rng = np.random.default_rng(seed)
+    diff = a - b
+    n = len(diff)
+    means = np.empty(n_boot)
+    for i in range(n_boot):
+        means[i] = diff[rng.integers(0, n, n)].mean()
+    lo, hi = float(np.quantile(means, alpha / 2)), float(np.quantile(means, 1 - alpha / 2))
+    return {"delta": float(diff.mean()), "lo": lo, "hi": hi,
+            "p_boot_le_0": float((means <= 0).mean())}
+
+
+def bootstrap_coverage_ci(predictions: dict[int, list[int]],
+                          n_items: int, k: int = 10,
+                          n_boot: int = 500, seed: int = 42,
+                          alpha: float = 0.05) -> dict:
+    """目录覆盖率的区间估计。
+
+    注意：覆盖率是「用户集合并集」的函数，直接对用户做有放回 Bootstrap 会
+    系统性低估（重采样只有约 63% 的唯一用户，并集必然缩小）。这里改用
+    **无放回子采样**（subsampling, Politis & Romano）：每次抽 m 个用户计算覆盖率，
+    以 m 人子样本的分布给出区间，全量点估计单独报告。
+    """
+    rng = np.random.default_rng(seed)
+    users = np.array(list(predictions))
+    rec_sets = {u: set(predictions[u][:k]) for u in users}
+    n = len(users)
+    m = min(n, 1000)
+    vals = np.empty(n_boot)
+    for b in range(n_boot):
+        sample = users[rng.choice(n, m, replace=False)]
+        union = set()
+        for u in sample:
+            union |= rec_sets[u]
+        vals[b] = len(union) / n_items
+    point = len(set().union(*rec_sets.values())) / n_items if rec_sets else 0.0
+    return {"mean": float(point), "point": float(point), "m": m,
+            "subsample_mean": float(vals.mean()),
+            "lo": float(np.quantile(vals, alpha / 2)),
+            "hi": float(np.quantile(vals, 1 - alpha / 2))}
+
+
+def subsample_coverage_delta_ci(pred_a: dict[int, list[int]], pred_b: dict[int, list[int]],
+                                n_items: int, k: int = 10, n_boot: int = 500,
+                                seed: int = 42, alpha: float = 0.05) -> dict:
+    """两个策略覆盖率的配对差区间（同一批 m 用户子样本，无放回）。"""
+    rng = np.random.default_rng(seed)
+    users = np.array([u for u in pred_a if u in pred_b])
+    sa = {u: set(pred_a[u][:k]) for u in users}
+    sb = {u: set(pred_b[u][:k]) for u in users}
+    n = len(users)
+    m = min(n, 1000)
+    deltas = np.empty(n_boot)
+    for b in range(n_boot):
+        sample = users[rng.choice(n, m, replace=False)]
+        ua, ub = set(), set()
+        for u in sample:
+            ua |= sa[u]
+            ub |= sb[u]
+        deltas[b] = (len(ua) - len(ub)) / n_items
+    full = (len(set().union(*sa.values())) - len(set().union(*sb.values()))) / n_items
+    return {"delta_full": float(full), "delta_subsample_mean": float(deltas.mean()),
+            "lo": float(np.quantile(deltas, alpha / 2)),
+            "hi": float(np.quantile(deltas, 1 - alpha / 2))}
