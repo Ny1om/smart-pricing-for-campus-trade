@@ -19,10 +19,12 @@ FastAPI 推理服务（在线推理通道）
 from __future__ import annotations
 
 import json
+import os
 import pickle
 import sys
 import time
 from contextlib import asynccontextmanager
+from datetime import date
 from pathlib import Path
 from typing import Optional
 
@@ -37,11 +39,17 @@ if str(ML_ROOT) not in sys.path:
     sys.path.insert(0, str(ML_ROOT))
 if str(ML_ROOT / "generators") not in sys.path:
     sys.path.insert(0, str(ML_ROOT / "generators"))
+if str(ML_ROOT / "models" / "recsys") not in sys.path:
+    sys.path.insert(0, str(ML_ROOT / "models" / "recsys"))
 
 from config import ARTIFACTS, DATA_PROCESSED  # noqa: E402
+from ranker import features_from_ctx, merge_user  # noqa: E402  与训练共用同一实现
 
 PRICING_DIR = ARTIFACTS / "pricing"
 RECSYS_DIR = ARTIFACTS / "recsys"
+RECALL_SOURCES = ("hot", "itemcf", "bpr", "content")
+CANDIDATES_ONLINE = 200                       # 与离线 ranker.CANDIDATE_PER_USER 一致
+EXPLORE_SLOTS_DEFAULT = int(os.environ.get("EXPLORE_SLOTS", "1"))
 
 # ---- 成交概率模型（V2-1 决策层）----
 if str(ML_ROOT / "models" / "pricing") not in sys.path:
@@ -138,6 +146,19 @@ def load_models() -> dict:
         st["recall"] = None
         st["errors"].append(f"召回结果加载失败: {e}")
 
+    # ---- 排序特征上下文（V3-3：在线复现训练时的 20 维特征，含长尾商品集合）----
+    try:
+        f = RECSYS_DIR / "ranker_ctx.pkl"
+        if f.exists():
+            with open(f, "rb") as fh:
+                st["ranker_ctx"] = pickle.load(fh)
+        else:
+            st["ranker_ctx"] = None
+            st["errors"].append("ranker_ctx.pkl 缺失，在线推荐将退化为热门直出")
+    except Exception as e:
+        st["ranker_ctx"] = None
+        st["errors"].append(f"ranker_ctx 加载失败: {e}")
+
     # ---- 导出表（离线结果，用于相似的兜底）----
     try:
         st["price_export"] = pd.read_csv(ARTIFACTS / "export" / "price_suggestion.csv")
@@ -191,6 +212,16 @@ async def lifespan(app: FastAPI):
         print(f"稳态推理延迟: {avg:.2f} ms")
     except Exception as e:
         print(f"预热失败（不影响服务可用性）: {e}")
+
+    # ---- 预热在线推荐路径（V3-3）：首请求同样存在惰性初始化开销 ----
+    try:
+        if STATE.get("recall") and STATE.get("ranker_ctx"):
+            u0 = next(iter(STATE["recall"]["bpr"]))
+            t0 = time.perf_counter()
+            recommend_home(int(u0), top_k=10)
+            print(f"推荐路径预热完成，耗时 {(time.perf_counter()-t0)*1000:.1f} ms")
+    except Exception as e:
+        print(f"推荐路径预热失败（不影响服务可用性）: {e}")
 
     yield
     STATE.clear()
@@ -406,6 +437,7 @@ def health():
             "pricing": STATE.get("conformal") is not None,
             "sell_prob": STATE.get("sell") is not None,
             "ranker": STATE.get("ranker") is not None,
+            "ranker_ctx": STATE.get("ranker_ctx") is not None,
             "recall": STATE.get("recall") is not None,
             "feature_schema": STATE.get("feature_schema") is not None,
             "tfidf_vectorizer": STATE.get("tfidf_vectorizer") is not None,
@@ -493,38 +525,106 @@ def explain_price(req: PriceRequest):
     return {"factors": factors}
 
 
-@app.get("/recommend/home/{user_id}")
-def recommend_home(user_id: int, top_k: int = 20):
-    """个性化推荐（首页「猜你喜欢」）。"""
-    rec = STATE.get("recall")
-    ranker = STATE.get("ranker")
-    if rec is None or ranker is None:
-        # 降级：返回热门商品
-        items = STATE.get("items")
-        if items is None:
-            raise HTTPException(503, "模型与商品数据均不可用")
-        hot = items.nlargest(top_k, "view_count")[["item_id", "title", "price_clean"]]
-        return {"user_id": user_id, "degraded": True,
-                "items": [{"goodsId": int(r.item_id), "title": r.title,
-                           "price": float(r.price_clean), "score": None}
-                          for r in hot.itertuples()]}
+# ------------------------------------------------------------------ 推荐后处理
+def _exploration_rng(user_id: int) -> np.random.Generator:
+    """探索位的随机数发生器：同一用户同一天结果稳定（列表不抖动），隔天轮换."""
+    return np.random.default_rng((user_id * 1000003 + date.today().toordinal() * 7919) % (2 ** 32))
 
-    # 从预计算的召回结果中取候选并排序。
-    # 生产环境应复用离线打分结果（rec_result 表），此处提供在线版本。
-    t0 = time.perf_counter()
+
+def apply_exploration(ranked: list[int], top_k: int, n_slots: int, tail: set[int],
+                      user_id: int) -> tuple[list[int], int]:
+    """长尾探索槽位：保留前 top_k-n 个模型位，末尾 n 个从未上榜的长尾候选中随机抽取.
+
+    与 models/recsys/coverage_boost.py 中离线验证过的策略一致（V2-3 离线，V3-3 上线）.
+    长尾候选不足 n 个时只放实际可放的数量，不拿非长尾商品凑数；空位由排序顺延补齐.
+    返回 (最终列表, 实际探索位数).
+    """
+    if n_slots <= 0 or top_k <= n_slots:
+        return ranked[:top_k], 0
+    base = ranked[:top_k - n_slots]
+    pool = [g for g in ranked[top_k - n_slots:] if g in tail]
+    rng = _exploration_rng(user_id)
+    picks = rng.choice(pool, size=min(n_slots, len(pool)), replace=False).tolist() if pool else []
+    out = base + [int(g) for g in picks]
+    for g in ranked[top_k - n_slots:]:          # 补齐（长尾池不足时）
+        if len(out) >= top_k:
+            break
+        if g not in out:
+            out.append(g)
+    return out, len(picks)
+
+
+def _rank_user(user_id: int, top_k: int) -> tuple[list[int], int]:
+    """单用户在线排序：多路召回融合 -> 20 维特征 -> LambdaMART 打分 -> 降序.
+
+    返回 (排序后的商品列表, 候选数). 特征构造与候选融合调用训练时的同一份实现.
+    """
+    rec, ctx = STATE["recall"], STATE["ranker_ctx"]
+    sources = {k: rec[k] for k in RECALL_SOURCES}
+    cands = merge_user(sources, user_id, CANDIDATES_ONLINE, CANDIDATES_ONLINE)
+    if not cands:
+        return [], 0
+    X = np.array([features_from_ctx(ctx, user_id, g, sc) for g, sc in cands], dtype=np.float32)
+    scores = STATE["ranker"]["model"].predict(X)
+    order = np.argsort(-scores, kind="stable")
+    return [cands[i][0] for i in order], len(cands)
+
+
+@app.get("/recommend/home/{user_id}")
+def recommend_home(user_id: int, top_k: int = 20, explore_slots: Optional[int] = None):
+    """个性化推荐（首页「猜你喜欢」）：多路召回 + LambdaMART 排序 + 长尾探索位.
+
+    V2 的在线接口只返回热门召回结果（排序模型仅在离线打分通道生效）；
+    V3-3 起在线请求同样走排序模型，并默认开启 1 个长尾探索位（explore_slots=0 可关闭）.
+    用户不在召回库中（新用户）时退回热门兜底，并以 cold_start=True 标记.
+    """
+    rec = STATE.get("recall")
     items = STATE.get("items")
-    hot = rec["hot"].get(user_id, [])[:top_k]
-    out_items = []
-    for gid, sc in hot:
-        row = STATE["item_index"].loc[gid] if items is not None and gid in STATE["item_index"].index else None
-        out_items.append({
-            "goodsId": int(gid),
-            "title": str(row["title"]) if row is not None else "",
-            "price": float(row["price_clean"]) if row is not None else 0.0,
-            "score": round(float(sc), 4),
-        })
-    return {"user_id": user_id, "degraded": False, "items": out_items,
-            "latency_ms": round((time.perf_counter() - t0) * 1000, 2)}
+    t0 = time.perf_counter()
+
+    def _hot_fallback(reason: str):
+        if rec is None and items is None:
+            raise HTTPException(503, "模型与商品数据均不可用")
+        hot = rec["hot"].get(user_id) or (next(iter(rec["hot"].values())) if rec else [])
+        hot = [g for g, _ in hot[:top_k]] if hot else (
+            items.nlargest(top_k, "view_count")["item_id"].tolist() if items is not None else [])
+        return {"user_id": user_id, "degraded": True, "reason": reason, "cold_start": True,
+                "items": [_item_payload(g, None, False) for g in hot],
+                "latency_ms": _ms(t0)}
+
+    if rec is None or STATE.get("ranker") is None or STATE.get("ranker_ctx") is None:
+        return _hot_fallback("排序模型或上下文未加载，热门兜底")
+    if not any(rec[k].get(user_id) for k in RECALL_SOURCES):
+        return _hot_fallback("用户不在召回库中（新用户），热门兜底")
+
+    ranked, n_cands = _rank_user(user_id, max(top_k, 10) * 2)
+    if not ranked:
+        return _hot_fallback("用户无候选，热门兜底")
+
+    n_slots = EXPLORE_SLOTS_DEFAULT if explore_slots is None else max(0, min(explore_slots, top_k - 1))
+    final, n_explore = apply_exploration(ranked, top_k, n_slots, set(STATE["ranker_ctx"]["tail_items"]),
+                                         user_id)
+    out_items = [_item_payload(g, None, i >= top_k - n_explore) for i, g in enumerate(final)]
+    return {"user_id": user_id, "degraded": False, "cold_start": False,
+            "n_candidates": n_cands, "explore_slots": n_explore,
+            "ranker_version": STATE["ranker_ctx"].get("ranker_version"),
+            "items": out_items, "latency_ms": _ms(t0)}
+
+
+def _ms(t0: float) -> float:
+    return round((time.perf_counter() - t0) * 1000, 2)
+
+
+def _item_payload(gid: int, sc: Optional[float], explore: bool) -> dict:
+    items = STATE.get("items")
+    row = STATE["item_index"].loc[gid] if items is not None and gid in STATE["item_index"].index else None
+    return {
+        "goodsId": int(gid),
+        "title": str(row["title"]) if row is not None else "",
+        "price": float(row["price_clean"]) if row is not None else 0.0,
+        "score": round(float(sc), 4) if sc is not None else None,
+        "explore": bool(explore),
+    }
 
 
 @app.get("/recommend/similar/{goods_id}")

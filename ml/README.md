@@ -51,7 +51,10 @@ ml/
 │       ├── ranker.py                # LightGBM LambdaMART 排序
 │       ├── deep_models.py           # NCF / DeepFM
 │       ├── debias.py                # IPS / Doubly Robust 去偏
-│       └── rerank_mmr.py            # 多样性重排（MMR）
+│       ├── rerank_mmr.py            # 多样性重排（MMR）
+│       ├── sequential.py            # V3-1 SASRec 序列召回（第五路）+ 序列特征重训 LTR
+│       ├── multi_objective.py       # V3-2 分级标签多目标排序
+│       └── off_policy_eval.py       # V3-3 离线策略评估（IPS / SNIPS / DM / DR）
 │
 ├── evaluation/            # 评估与诊断
 │   ├── recsys_metrics.py            # 推荐指标
@@ -66,7 +69,8 @@ ml/
 │   ├── run_all.py                   # 一键复现流水线
 │   ├── score_and_export.py          # 离线打分并写入 MySQL
 │   ├── import_seed_data.py          # 业务种子数据导入
-│   └── acceptance_test.py           # ★ 端到端验收（19 项）
+│   ├── acceptance_test.py           # ★ 端到端验收（19 项）
+│   └── verify_online_ranker.py      # V3-3 在线推荐链路验证（一致性/探索位/冷启动/延迟）
 │
 ├── notebooks/figures/     # 实验图表
 ├── requirements.txt
@@ -88,7 +92,7 @@ uvicorn service.main:app --host 127.0.0.1 --port 8000
 | `GET  /health` | 健康检查（含各组件加载状态） |
 | `POST /predict/price` | 定价预测（返回 p10~p90 区间） |
 | `POST /predict/price/explain` | 定价因素解释 |
-| `GET  /recommend/home/{user_id}` | 个性化推荐 |
+| `GET  /recommend/home/{user_id}` | 个性化推荐：多路召回 → LambdaMART 排序 → 长尾探索位（V3）。可选参数 `top_k`、`explore_slots`（默认取环境变量 `EXPLORE_SLOTS`，为 1）；未知用户回退热门并标记 `cold_start` |
 | `GET  /recommend/similar/{goods_id}` | 相似商品 |
 
 服务启动时会自动**预热**（消除首请求 300ms+ 的惰性初始化开销）。
